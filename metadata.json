@@ -1,0 +1,6 @@
+{
+  "name": "Spatial & Visual Monograph — 3D Portfolio",
+  "description": "Editorial 3D and visual experience portfolio featuring an interactive Gaussian Splat viewer, Swiss monograph aesthetics, and curated project archives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

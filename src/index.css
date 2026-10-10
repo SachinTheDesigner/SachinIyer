@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@layer base {
+  @font-face {
+    font-family: 'Sherman Bold';
+    src: url('/fonts/ShermanBold.woff2') format('woff2'),
+         url('/fonts/ShermanBold.otf') format('opentype'),
+         url('/fonts/ShermanBold.ttf') format('truetype'),
+         url('/fonts/Sherman-Bold.woff2') format('woff2'),
+         url('/fonts/Sherman-Bold.otf') format('opentype'),
+         url('/fonts/Sherman-Bold.ttf') format('truetype');
+    font-weight: 700 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --font-condensed: 'Barlow Condensed', 'Anton', 'Sherman Bold', 'Sherman', system-ui, sans-serif;
+    --font-sherman: 'Sherman Bold', 'Sherman', 'Barlow Condensed', 'Space Grotesk', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #000000;
+    color: #F3F4F6;
+    overflow-x: hidden;
+    letter-spacing: -0.015em;
+  }
+}
+
+.font-condensed {
+  font-family: var(--font-condensed);
+  letter-spacing: -0.025em;
+}
+
+.font-sherman-bold {
+  font-family: var(--font-sherman);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+
+/* Reference Image 1 & 2 Orange Bracket Tag */
+.bracket-tag {
+  color: #F97316;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
