@@ -9,7 +9,6 @@
     <style>
         @font-face {
             font-family: 'Sherman Display';
-            /* Ensure Sherman-Display.ttf is in the same folder on deployment */
             src: url('Sherman-Display.ttf') format('truetype'); 
         }
 
@@ -17,7 +16,7 @@
             font-family: 'Inter', sans-serif;
             margin: 0;
             padding: 0;
-            background-color: #f5f5f5;
+            background-color: #000000;
             height: 100vh;
             overflow: hidden;
         }
@@ -26,7 +25,6 @@
             display: flex;
             background-color: #e5e7eb;
             padding-top: 12px;
-            /* 20% padding alignment */
             padding-left: 20%;
             padding-right: 20%;
             border-bottom: 1px solid #d1d5db;
@@ -37,7 +35,6 @@
             align-items: center;
             padding: 10px 24px;
             margin-right: 4px;
-            /* Slightly sharper corners */
             border-top-left-radius: 4px;
             border-top-right-radius: 4px;
             background-color: #f3f4f6;
@@ -54,10 +51,10 @@
         }
 
         .tab.active {
-            background-color: #000000; /* Active tab matches the black background below */
+            background-color: #000000;
             color: #ffffff;
             border-bottom: 1px solid #000000;
-            margin-bottom: -1px; /* Overlap the border */
+            margin-bottom: -1px;
         }
 
         .perspective-1000 {
@@ -69,8 +66,9 @@
             transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
             transform-style: preserve-3d;
             cursor: pointer;
-            border-radius: 8px;
+            border-radius: 4px;
             overflow: hidden;
+            background-color: #1f2937;
         }
     </style>
 </head>
@@ -86,7 +84,7 @@
     <!-- Main Display Area -->
     <div class="relative w-full flex-grow overflow-hidden bg-black flex flex-col justify-end">
         
-        <!-- Background 3D Embed (Src is empty for iteration speed, add link when ready) -->
+        <!-- Background 3D Embed (Paused for iteration) -->
         <iframe 
             class="absolute inset-0 w-full h-full border-0 object-cover z-0" 
             src="" 
@@ -109,7 +107,7 @@
         </div>
 
         <!-- 3D Motion Solid Resizable Window -->
-        <div id="window-3d" class="hidden absolute top-12 left-[15%] w-[70%] h-[75%] bg-white shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-gray-300 rounded-lg flex flex-col z-50 pointer-events-auto" style="min-width: 600px; min-height: 400px; resize: both; overflow: hidden;">
+        <div id="window-3d" class="hidden absolute top-12 left-[15%] w-[70%] h-[75%] bg-white border border-gray-300 rounded flex flex-col z-50 pointer-events-auto shadow-2xl" style="min-width: 600px; min-height: 450px; resize: both; overflow: hidden;">
             
             <!-- Window Header / Drag Handle -->
             <div id="window-header-3d" class="flex items-center justify-between px-4 py-2 bg-gray-100 border-b border-gray-300 cursor-move select-none shrink-0">
@@ -122,31 +120,31 @@
                 <div class="w-12"></div>
             </div>
 
-            <!-- Window Body -->
-            <div id="window-content-3d" class="flex-grow flex flex-col p-6 bg-gray-50 overflow-hidden">
+            <!-- Window Body (Strict 50/50 Split) -->
+            <div id="window-content-3d" class="flex-grow flex flex-col bg-gray-50 overflow-hidden">
                 
-                <!-- Top 50%: 3D Carousel (5 items visible) -->
-                <div class="flex-1 relative perspective-1000 flex items-center justify-center w-full min-h-0 mb-4 px-[10%]">
+                <!-- Top 50%: 3D Carousel with 10% horizontal padding -->
+                <div class="h-1/2 relative perspective-1000 flex items-center justify-center w-full px-[10%] bg-white border-b border-gray-200">
                     <div id="carousel-track" class="w-full h-full relative flex items-center justify-center">
                         <!-- Items injected by JS -->
                     </div>
                 </div>
 
-                <!-- Bottom 50%: Split Details Layout -->
-                <div class="flex-1 flex flex-row gap-6 border-t border-gray-200 pt-6 min-h-0">
+                <!-- Bottom 50%: Split Details Layout with matching 10% horizontal padding -->
+                <div class="h-1/2 flex flex-row gap-6 px-[10%] py-4 bg-gray-50 overflow-hidden">
                     
                     <!-- Left: Text Info -->
-                    <div class="w-1/2 flex flex-col overflow-y-auto pr-2">
-                        <h2 id="detail-title" class="text-3xl font-bold mb-3 text-gray-900" style="font-family: 'Sherman Display', 'Inter', sans-serif;">Project Title</h2>
-                        <p id="detail-desc" class="text-sm text-gray-600 leading-relaxed">
+                    <div class="w-1/2 flex flex-col overflow-y-auto pr-2 justify-center">
+                        <h2 id="detail-title" class="text-2xl md:text-3xl font-bold mb-2 text-gray-900" style="font-family: 'Sherman Display', 'Inter', sans-serif;">Project Title</h2>
+                        <p id="detail-desc" class="text-xs md:text-sm text-gray-600 leading-relaxed">
                             Project description loading...
                         </p>
                     </div>
 
-                    <!-- Right: Stacked Images -->
-                    <div class="w-1/2 flex flex-col gap-3 overflow-y-auto">
-                        <img id="detail-img-1" src="https://placehold.co/600x400/222/FFF?text=Main+Asset" alt="Primary" class="w-full h-32 object-cover rounded shadow-sm flex-shrink-0 bg-gray-200">
-                        <img id="detail-img-2" src="https://placehold.co/600x400/444/FFF?text=Secondary+Asset" alt="Secondary" class="w-full h-32 object-cover rounded shadow-sm flex-shrink-0 bg-gray-200">
+                    <!-- Right: Stacked Images (1:1 / proportioned) -->
+                    <div class="w-1/2 flex flex-col gap-2 overflow-y-auto justify-center">
+                        <img id="detail-img-1" src="https://placehold.co/600x600/222/FFF?text=Main+Asset" alt="Primary" class="w-full h-24 object-cover rounded bg-gray-200 shadow-sm flex-shrink-0">
+                        <img id="detail-img-2" src="https://placehold.co/600x600/444/FFF?text=Secondary+Asset" alt="Secondary" class="w-full h-24 object-cover rounded bg-gray-200 shadow-sm flex-shrink-0">
                     </div>
                 </div>
 
@@ -164,7 +162,6 @@
             if (tabName === '3D') {
                 win3d.classList.remove('hidden');
                 document.getElementById('window-content-3d').style.display = 'flex';
-                // Force carousel render on open to fix any layout shifts
                 setTimeout(() => renderCarousel(), 50); 
             } else {
                 win3d.classList.add('hidden');
@@ -179,7 +176,6 @@
             if(e) e.stopPropagation();
             document.getElementById('window-3d').classList.add('hidden');
             
-            // Revert active tab to HOME
             const tabs = document.querySelectorAll('.tab');
             tabs.forEach(t => t.classList.remove('active', 'bg-black', 'text-white'));
             tabs[0].classList.add('active', 'bg-black', 'text-white');
@@ -198,7 +194,7 @@
                 win.dataset.prevHeight = win.style.height || win.offsetHeight + 'px';
                 content.style.display = 'none';
                 win.style.resize = 'none';
-                win.style.height = 'auto'; // Shrink exactly to header
+                win.style.height = 'auto';
             }
         }
 
@@ -222,7 +218,6 @@
                 win.style.resize = 'both';
                 isMaximized = false;
             }
-            // re-render to fix dimensions
             setTimeout(renderCarousel, 50);
         }
 
@@ -254,13 +249,12 @@
 
         // --- CAROUSEL LOGIC ---
         const projects = [
-            { id: 0, title: "Neon Grids", desc: "A retro-futuristic dive into neon vectors. This project explores the synthwave aesthetic mapped onto a 3D grid layout, emphasizing striking color contrasts and fluid motion.", imgThumb: "https://placehold.co/800x500/FF0055/FFF?text=Neon+Thumb", imgMain: "https://placehold.co/800x500/FF0055/FFF?text=Neon+Main", imgSec: "https://placehold.co/800x400/990033/FFF?text=Neon+Details" },
-            { id: 1, title: "Splat Architecture", desc: "Using Gaussian splatting to rebuild architectural ruins. This method retains the hazy, memory-like quality of the original space while allowing for dynamic fly-throughs.", imgThumb: "https://placehold.co/800x500/00AAFF/FFF?text=Arch+Thumb", imgMain: "https://placehold.co/800x500/00AAFF/FFF?text=Arch+Main", imgSec: "https://placehold.co/800x400/005599/FFF?text=Arch+Details" },
-            { id: 2, title: "Fluid Dynamics", desc: "Simulation of liquid metals reacting to audio frequencies. A study in procedural generated motion design using physical engine rendering.", imgThumb: "https://placehold.co/800x500/00DD66/FFF?text=Fluid+Thumb", imgMain: "https://placehold.co/800x500/00DD66/FFF?text=Fluid+Main", imgSec: "https://placehold.co/800x400/007733/FFF?text=Fluid+Details" },
-            { id: 3, title: "Cybernetic Flora", desc: "Organic plant life fused with hard surface mechanical designs. Rendered in real-time, this piece investigates the intersection of nature and technology.", imgThumb: "https://placehold.co/800x500/FFBB00/FFF?text=Flora+Thumb", imgMain: "https://placehold.co/800x500/FFBB00/FFF?text=Flora+Main", imgSec: "https://placehold.co/800x400/996600/FFF?text=Flora+Details" },
-            { id: 4, title: "Void Space", desc: "Minimalist black and white conceptual environments. Playing with light falloff and absolute darkness to create negative space compositions.", imgThumb: "https://placehold.co/800x500/222222/FFF?text=Void+Thumb", imgMain: "https://placehold.co/800x500/222222/FFF?text=Void+Main", imgSec: "https://placehold.co/800x400/111111/FFF?text=Void+Details" },
-            { id: 5, title: "Prismatic Glass", desc: "Refraction studies through complex glass geometry. An exploration of chromatic aberration and light bending in 3D rendering engines.", imgThumb: "https://placehold.co/800x500/9900FF/FFF?text=Glass+Thumb", imgMain: "https://placehold.co/800x500/9900FF/FFF?text=Glass+Main", imgSec: "https://placehold.co/800x400/550099/FFF?text=Glass+Details" },
-            { id: 6, title: "Kinetic Typo", desc: "Typography that reacts to motion and physics. Words become physical objects that collide, bend, and break under simulated gravity.", imgThumb: "https://placehold.co/800x500/FF5500/FFF?text=Typo+Thumb", imgMain: "https://placehold.co/800x500/FF5500/FFF?text=Typo+Main", imgSec: "https://placehold.co/800x400/993300/FFF?text=Typo+Details" }
+            { id: 0, title: "Neon Grids", desc: "A retro-futuristic dive into neon vectors exploring synthwave aesthetics mapped onto 3D grid layouts.", imgThumb: "https://placehold.co/600x600/FF0055/FFF?text=Neon+1", imgMain: "https://placehold.co/600x600/FF0055/FFF?text=Neon+Main", imgSec: "https://placehold.co/600x600/990033/FFF?text=Neon+Sec" },
+            { id: 1, title: "Splat Architecture", desc: "Using Gaussian splatting to rebuild architectural ruins retaining the hazy memory-like quality of the space.", imgThumb: "https://placehold.co/600x600/00AAFF/FFF?text=Arch+1", imgMain: "https://placehold.co/600x600/00AAFF/FFF?text=Arch+Main", imgSec: "https://placehold.co/600x600/005599/FFF?text=Arch+Sec" },
+            { id: 2, title: "Fluid Dynamics", desc: "Simulation of liquid metals reacting to audio frequencies in procedural motion design.", imgThumb: "https://placehold.co/600x600/00DD66/FFF?text=Fluid+1", imgMain: "https://placehold.co/600x600/00DD66/FFF?text=Fluid+Main", imgSec: "https://placehold.co/600x600/007733/FFF?text=Fluid+Sec" },
+            { id: 3, title: "Cybernetic Flora", desc: "Organic plant life fused with hard surface mechanical designs investigating nature and technology.", imgThumb: "https://placehold.co/600x600/FFBB00/FFF?text=Flora+1", imgMain: "https://placehold.co/600x600/FFBB00/FFF?text=Flora+Main", imgSec: "https://placehold.co/600x600/996600/FFF?text=Flora+Sec" },
+            { id: 4, title: "Void Space", desc: "Minimalist black and white conceptual environments playing with light falloff and absolute darkness.", imgThumb: "https://placehold.co/600x600/222222/FFF?text=Void+1", imgMain: "https://placehold.co/600x600/222222/FFF?text=Void+Main", imgSec: "https://placehold.co/600x600/111111/FFF?text=Void+Sec" },
+            { id: 5, title: "Prismatic Glass", desc: "Refraction studies through complex glass geometry exploring chromatic aberration and light bending.", imgThumb: "https://placehold.co/600x600/9900FF/FFF?text=Glass+1", imgMain: "https://placehold.co/600x600/9900FF/FFF?text=Glass+Main", imgSec: "https://placehold.co/600x600/550099/FFF?text=Glass+Sec" }
         ];
 
         let currentIndex = 0;
@@ -271,31 +265,30 @@
             track.innerHTML = '';
             projects.forEach((proj, idx) => {
                 const el = document.createElement('div');
-                // Use absolute positioning with base classes 
-                el.className = `carousel-item absolute w-[55%] h-[85%] max-w-[450px] flex items-center justify-center bg-gray-800 rounded-lg shadow-xl`;
+                // Enforce 1:1 square aspect ratio via aspect-square
+                el.className = `carousel-item aspect-square w-[32%] max-w-[200px] flex items-center justify-center shadow-md`;
                 el.dataset.index = idx;
                 
-                // Direct click to navigate to any item
-                el.onclick = () => goToIndex(idx);
+                el.onclick = () => {
+                    currentIndex = idx;
+                    renderCarousel();
+                };
                 
-                el.innerHTML = `<img src="${proj.imgThumb}" class="w-full h-full object-cover rounded-lg" draggable="false" />`;
+                el.innerHTML = `<img src="${proj.imgThumb}" class="w-full h-full object-cover rounded pointer-events-none" draggable="false" />`;
                 track.appendChild(el);
             });
             
-            // Allow a brief moment for DOM injection before calculating positions
             requestAnimationFrame(() => renderCarousel());
         }
 
         function renderCarousel() {
             const items = document.querySelectorAll('.carousel-item');
-            
+            if (items.length === 0) return;
+
             items.forEach((item, idx) => {
-                // Strict modular math to calculate infinite circular wrapping
                 let diff = (idx - currentIndex + total) % total;
-                // Shift range so center is 0, left items are negative, right are positive
                 if (diff > Math.floor(total / 2)) diff -= total; 
                 
-                // Explicitly control interaction bounds so only visible items are clickable
                 if (Math.abs(diff) <= 2) {
                     item.style.pointerEvents = 'auto';
                     item.style.opacity = '1';
@@ -304,45 +297,33 @@
                     item.style.opacity = '0';
                 }
 
-                // Apply transforms
                 if (diff === 0) {
-                    // Center Active Item
                     item.style.transform = `translateX(0) scale(1) rotateY(0deg)`;
                     item.style.zIndex = 10;
-                    item.style.boxShadow = `0 20px 40px rgba(0,0,0,0.4)`;
+                    item.style.boxShadow = `0 15px 30px rgba(0,0,0,0.3)`;
                 } else if (diff === -1) {
-                    // Left 1
-                    item.style.transform = `translateX(-55%) scale(0.8) rotateY(25deg)`;
+                    item.style.transform = `translateX(-65%) scale(0.75) rotateY(20deg)`;
                     item.style.zIndex = 9;
-                    item.style.boxShadow = `0 10px 20px rgba(0,0,0,0.2)`;
+                    item.style.boxShadow = `0 8px 15px rgba(0,0,0,0.15)`;
                 } else if (diff === 1) {
-                    // Right 1
-                    item.style.transform = `translateX(55%) scale(0.8) rotateY(-25deg)`;
+                    item.style.transform = `translateX(65%) scale(0.75) rotateY(-20deg)`;
                     item.style.zIndex = 9;
-                    item.style.boxShadow = `0 10px 20px rgba(0,0,0,0.2)`;
+                    item.style.boxShadow = `0 8px 15px rgba(0,0,0,0.15)`;
                 } else if (diff === -2) {
-                    // Left 2
-                    item.style.transform = `translateX(-100%) scale(0.6) rotateY(45deg)`;
+                    item.style.transform = `translateX(-120%) scale(0.55) rotateY(35deg)`;
                     item.style.zIndex = 8;
-                    item.style.boxShadow = `0 5px 10px rgba(0,0,0,0.1)`;
+                    item.style.boxShadow = `0 4px 8px rgba(0,0,0,0.1)`;
                 } else if (diff === 2) {
-                    // Right 2
-                    item.style.transform = `translateX(100%) scale(0.6) rotateY(-45deg)`;
+                    item.style.transform = `translateX(120%) scale(0.55) rotateY(-35deg)`;
                     item.style.zIndex = 8;
-                    item.style.boxShadow = `0 5px 10px rgba(0,0,0,0.1)`;
+                    item.style.boxShadow = `0 4px 8px rgba(0,0,0,0.1)`;
                 } else {
-                    // Hidden Items (tucked far out)
-                    item.style.transform = `translateX(${diff < 0 ? '-140%' : '140%'}) scale(0.4) rotateY(${diff < 0 ? '60deg' : '-60deg'})`;
+                    item.style.transform = `translateX(${diff < 0 ? '-160%' : '160%'}) scale(0.3) rotateY(${diff < 0 ? '45deg' : '-45deg'})`;
                     item.style.zIndex = 1;
                 }
             });
 
             updateDetails();
-        }
-
-        function goToIndex(index) {
-            currentIndex = index;
-            renderCarousel();
         }
 
         function updateDetails() {
@@ -353,9 +334,7 @@
             document.getElementById('detail-img-2').src = p.imgSec;
         }
 
-        // Initialize everything
         window.addEventListener('DOMContentLoaded', initCarousel);
-        // Handle resizing window limits
         new ResizeObserver(() => renderCarousel()).observe(document.getElementById('window-content-3d'));
 
     </script>
