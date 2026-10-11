@@ -68,22 +68,9 @@
             position: absolute;
             transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
             transform-style: preserve-3d;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
             cursor: pointer;
             border-radius: 8px;
             overflow: hidden;
-            /* Default non-active state to prevent clicking hidden items */
-            pointer-events: none; 
-            opacity: 0;
-        }
-
-        .carousel-item.active, 
-        .carousel-item.prev-1, 
-        .carousel-item.next-1,
-        .carousel-item.prev-2, 
-        .carousel-item.next-2 {
-            pointer-events: auto; /* Allow clicking on visible items */
-            opacity: 1;
         }
     </style>
 </head>
@@ -139,7 +126,7 @@
             <div id="window-content-3d" class="flex-grow flex flex-col p-6 bg-gray-50 overflow-hidden">
                 
                 <!-- Top 50%: 3D Carousel (5 items visible) -->
-                <div class="flex-1 relative perspective-1000 flex items-center justify-center w-full min-h-0 mb-4">
+                <div class="flex-1 relative perspective-1000 flex items-center justify-center w-full min-h-0 mb-4 px-[10%]">
                     <div id="carousel-track" class="w-full h-full relative flex items-center justify-center">
                         <!-- Items injected by JS -->
                     </div>
@@ -284,61 +271,69 @@
             track.innerHTML = '';
             projects.forEach((proj, idx) => {
                 const el = document.createElement('div');
-                // Use a percentage width so it scales with window size
-                el.className = `carousel-item w-[45%] h-[80%] max-w-[400px] flex items-center justify-center bg-gray-800`;
+                // Use absolute positioning with base classes 
+                el.className = `carousel-item absolute w-[55%] h-[85%] max-w-[450px] flex items-center justify-center bg-gray-800 rounded-lg shadow-xl`;
                 el.dataset.index = idx;
                 
-                // When any item is clicked, navigate to it!
+                // Direct click to navigate to any item
                 el.onclick = () => goToIndex(idx);
                 
-                el.innerHTML = `<img src="${proj.imgThumb}" class="w-full h-full object-cover" draggable="false" />`;
+                el.innerHTML = `<img src="${proj.imgThumb}" class="w-full h-full object-cover rounded-lg" draggable="false" />`;
                 track.appendChild(el);
             });
-            renderCarousel();
+            
+            // Allow a brief moment for DOM injection before calculating positions
+            requestAnimationFrame(() => renderCarousel());
         }
 
         function renderCarousel() {
             const items = document.querySelectorAll('.carousel-item');
             
             items.forEach((item, idx) => {
-                // Calculate relative position with wrapping math
+                // Strict modular math to calculate infinite circular wrapping
                 let diff = (idx - currentIndex + total) % total;
-                // Shift range so center is 0, left is negative, right is positive
-                if (diff > total / 2) diff -= total; 
+                // Shift range so center is 0, left items are negative, right are positive
+                if (diff > Math.floor(total / 2)) diff -= total; 
                 
-                item.className = 'carousel-item w-[45%] h-[80%] max-w-[400px] flex items-center justify-center bg-gray-800'; // Reset classes
-                
+                // Explicitly control interaction bounds so only visible items are clickable
+                if (Math.abs(diff) <= 2) {
+                    item.style.pointerEvents = 'auto';
+                    item.style.opacity = '1';
+                } else {
+                    item.style.pointerEvents = 'none';
+                    item.style.opacity = '0';
+                }
+
+                // Apply transforms
                 if (diff === 0) {
                     // Center Active Item
                     item.style.transform = `translateX(0) scale(1) rotateY(0deg)`;
                     item.style.zIndex = 10;
-                    item.classList.add('active');
+                    item.style.boxShadow = `0 20px 40px rgba(0,0,0,0.4)`;
                 } else if (diff === -1) {
                     // Left 1
-                    item.style.transform = `translateX(-55%) scale(0.75) rotateY(35deg)`;
+                    item.style.transform = `translateX(-55%) scale(0.8) rotateY(25deg)`;
                     item.style.zIndex = 9;
-                    item.classList.add('prev-1');
+                    item.style.boxShadow = `0 10px 20px rgba(0,0,0,0.2)`;
                 } else if (diff === 1) {
                     // Right 1
-                    item.style.transform = `translateX(55%) scale(0.75) rotateY(-35deg)`;
+                    item.style.transform = `translateX(55%) scale(0.8) rotateY(-25deg)`;
                     item.style.zIndex = 9;
-                    item.classList.add('next-1');
+                    item.style.boxShadow = `0 10px 20px rgba(0,0,0,0.2)`;
                 } else if (diff === -2) {
                     // Left 2
-                    item.style.transform = `translateX(-90%) scale(0.5) rotateY(50deg)`;
+                    item.style.transform = `translateX(-100%) scale(0.6) rotateY(45deg)`;
                     item.style.zIndex = 8;
-                    item.classList.add('prev-2');
+                    item.style.boxShadow = `0 5px 10px rgba(0,0,0,0.1)`;
                 } else if (diff === 2) {
                     // Right 2
-                    item.style.transform = `translateX(90%) scale(0.5) rotateY(-50deg)`;
+                    item.style.transform = `translateX(100%) scale(0.6) rotateY(-45deg)`;
                     item.style.zIndex = 8;
-                    item.classList.add('next-2');
+                    item.style.boxShadow = `0 5px 10px rgba(0,0,0,0.1)`;
                 } else {
-                    // Hidden Items
-                    item.style.transform = `translateX(${diff < 0 ? '-120%' : '120%'}) scale(0.3) rotateY(${diff < 0 ? '60deg' : '-60deg'})`;
+                    // Hidden Items (tucked far out)
+                    item.style.transform = `translateX(${diff < 0 ? '-140%' : '140%'}) scale(0.4) rotateY(${diff < 0 ? '60deg' : '-60deg'})`;
                     item.style.zIndex = 1;
-                    item.style.opacity = 0;
-                    item.style.pointerEvents = 'none';
                 }
             });
 
