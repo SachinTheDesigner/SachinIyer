@@ -141,13 +141,13 @@
 <body>
 
     <div class="fixed inset-0 -z-20 bg-[#050505]">
-        <!-- Replace the src below with your actual Gaussian Splat URL -->
+        <!-- Your custom UseBlurry Gaussian Splat URL -->
         <iframe 
-            src="https://lumalabs.ai/embed/14e267d3-8f08-43d9-a4ea-fba27b953d61?mode=sparkles&background=%23050505&color=%23ffffff&showTitle=false&loadBg=true&logoPosition=bottom-left&infoPosition=bottom-right&cinematicVideo=undefined&showMenu=false" 
+            src="https://www.useblurry.com/shared/ZzMmhaEElE3j?embed=true&scroll-capture=focus" 
             width="100%" 
             height="100%" 
             frameborder="0" 
-            title="luma embed" 
+            title="Yellow Jeep" 
             style="border: none; width: 100%; height: 100%;" 
             class="opacity-60 pointer-events-auto">
         </iframe>
@@ -159,9 +159,9 @@
         <button onclick="toggleWindow('window-about')" class="text-white text-[17px] font-semibold tracking-wide hover:text-gray-400 transition-colors">About Me</button>
     </div>
 
-    <div id="window-about" class="os-window top-[20%] left-[10%] w-[800px] z-40">
+    <div id="window-about" class="os-window top-[20%] left-[10%] w-[800px] min-h-[400px] z-40">
         <!-- Header -->
-        <div class="window-header">
+        <div class="window-header px-12">
             <span class="text-[#a0a0a0] italic font-light text-[15px] tracking-wide">About Me</span>
             <div class="window-controls flex space-x-3">
                 <button onclick="minimizeWindow('window-about')">
@@ -176,7 +176,7 @@
             </div>
         </div>
         <!-- Body -->
-        <div class="p-12 pb-16 bg-[#0a0a0a]">
+        <div class="px-12 pb-12 pt-8 bg-[#0a0a0a] flex-1 flex flex-col justify-center">
             <h1 class="text-white text-[5.5rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
             <p class="text-[#d1d1d1] text-[17px] leading-[1.6] max-w-2xl font-normal">
                 Is a 3D motion Designer and Visual artist based in Mumbai, India. Currently<br>
