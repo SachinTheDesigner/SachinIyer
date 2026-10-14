@@ -242,12 +242,8 @@
             </div>
         </div>
         <div class="about-body pr-12 pb-[54px] pt-[46px] bg-[#0a0a0a] flex-1 flex flex-col justify-center">
-            <h1 class="text-white text-[4.2075rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
-            <p class="text-[#d1d1d1] text-[13.005px] leading-[1.6] max-w-2xl font-normal">
-                Is a 3D motion Designer and Visual artist based in Mumbai, India. Currently<br>
-                wokring as a CG generalist at Ace Blend and creates lives concert visuals<br>
-                on the side.
-            </p>
+            <h1 id="about-name" class="text-white text-[4.2075rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
+            <p id="about-text" class="text-[#d1d1d1] text-[13.005px] leading-[1.6] max-w-2xl font-normal" style="white-space: pre-line;">Is a 3D motion designer and visual artist based in Mumbai, India. Currently working as a CG generalist at Ace Blend and creates live concert visuals on the side.</p>
         </div>
     </div>
 
@@ -301,7 +297,7 @@
         const thumb = (t) => `https://placehold.co/600x600/ffffff/000000?text=${t}`;
         const wide = (t) => `https://placehold.co/1252x786/ffffff/000000?text=${t}`;
 
-        const projects = [
+        let projects = [
             { id: 0, title: "Lovetc",      year: "2025-NOW", service: "VISUALS", desc: LOREM, imgThumb: thumb("1"), imgs: [wide("Lovetc+1"), wide("Lovetc+2"), wide("Lovetc+3")] },
             { id: 1, title: "Splat Arch",  year: "2025",     service: "3D",      desc: "Using Gaussian splatting to rebuild architectural ruins retaining the hazy memory-like quality of the space.", imgThumb: thumb("2"), imgs: [wide("Arch+1"), wide("Arch+2"), wide("Arch+3")] },
             { id: 2, title: "Fluid Sims",  year: "2025",     service: "MOTION",  desc: "Simulation of liquid metals reacting to audio frequencies in procedural motion design.", imgThumb: thumb("3"), imgs: [wide("Fluid+1"), wide("Fluid+2"), wide("Fluid+3")] },
@@ -311,7 +307,7 @@
         ];
 
         let currentIndex = 0;
-        const total = projects.length;
+        let total = projects.length;
 
         // Carousel states: size, x offset (cqw of the content column), brightness.
         // Sizes and offsets measured from the design frame; items sit edge to edge, centre item on top.
@@ -441,9 +437,65 @@
         });
 
         // Init
+        // --- CONTENT LOADED FROM TEXT FILES (content/ folder) ---
+        // Built-in text above is the fallback if a file can't be loaded.
+        async function fetchText(path) {
+            const r = await fetch(path, { cache: 'no-cache' });
+            if (!r.ok) throw new Error(path + ' (' + r.status + ')');
+            return r.text();
+        }
+
+        // File format: "key: value" lines, then a line with only ---, then the main text.
+        function parseEntry(raw) {
+            const parts = raw.replace(/\r\n/g, '\n').split(/^---\s*$/m);
+            const meta = {};
+            parts[0].split('\n').forEach(line => {
+                if (line.trim().startsWith('#')) return;
+                const m = line.match(/^\s*([A-Za-z0-9_]+)\s*:\s*(.*?)\s*$/);
+                if (m) meta[m[1].toLowerCase()] = m[2];
+            });
+            return { meta, body: parts.slice(1).join('---').trim() };
+        }
+
+        async function loadContent() {
+            try {
+                const about = parseEntry(await fetchText('content/about.txt'));
+                if (about.meta.name) document.getElementById('about-name').innerText = about.meta.name;
+                if (about.body) document.getElementById('about-text').innerText = about.body;
+            } catch (e) { console.warn('About content not loaded:', e.message); }
+
+            try {
+                const files = (await fetchText('content/projects.txt'))
+                    .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+                const loaded = await Promise.all(files.map(async (f, i) => {
+                    const { meta, body } = parseEntry(await fetchText('content/projects/' + f));
+                    return {
+                        id: i,
+                        title: meta.title || f.replace(/\.txt$/, ''),
+                        year: meta.year || '',
+                        service: meta.service || '',
+                        desc: body,
+                        imgThumb: meta.thumb || thumb(i + 1),
+                        imgs: [
+                            meta.image1 || wide('Image+1'),
+                            meta.image2 || wide('Image+2'),
+                            meta.image3 || wide('Image+3')
+                        ]
+                    };
+                }));
+                if (loaded.length) {
+                    projects = loaded;
+                    total = loaded.length;
+                    currentIndex = 0;
+                    initCarousel();
+                }
+            } catch (e) { console.warn('Project content not loaded:', e.message); }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             initCarousel();
             bringToFront('window-about');
+            loadContent();
         });
 
         new ResizeObserver(fitTitle).observe(document.getElementById('window-3d'));
