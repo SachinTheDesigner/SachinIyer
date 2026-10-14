@@ -1,9 +1,0 @@
-title: Lovetc
-year: 2025-NOW
-service: VISUALS
-thumb:
-image1:
-image2:
-image3:
----
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin. Sed feugiat mauris vel augue varius, ac egestas dolor commodo. orci, id blandit nibh blandit eu. Aenean pretium posuere fringilla. Vestibulum finibus nulla ut massa facilisis, non sagittis arcu congue. Etiam eu felis dictum, rutrum est nec, finibus.
