@@ -80,6 +80,7 @@
         }
 
         .w3d-title {
+            font-family: 'DM Sans', sans-serif;
             font-style: italic;
             font-weight: 300;
             font-size: 1.62cqw;
@@ -96,8 +97,27 @@
             background: rgba(120, 140, 190, 0.08);
             color: #a9a9a9;
         }
-        #window-3d .window-controls button.w3d-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
-        #window-3d .w3d-close svg { width: 45%; height: 45%; }
+        #window-3d .window-controls button.w3d-close:hover, #window-about .window-controls button.w3d-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        #window-3d .w3d-close svg, #window-about .w3d-close svg { width: 45%; height: 45%; }
+
+        #window-about .window-header {
+            background: #2a2a2a;
+            height: 2.253vw;
+            min-height: 38px;
+            padding: 0 0.606vw 0 6.72vw;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        #window-about .w3d-title { font-size: 0.818vw; }
+        #window-about .about-body { padding-left: 6.72vw; text-align: left; }
+        #window-about .window-controls button.w3d-close {
+            width: 1.288vw;
+            height: 1.288vw;
+            min-width: 22px;
+            min-height: 22px;
+            border-radius: 6px;
+            background: rgba(120, 140, 190, 0.08);
+            color: #a9a9a9;
+        }
 
         .w3d-scroll {
             flex: 1;
@@ -211,18 +231,18 @@
         <button onclick="toggleWindow('window-about')" class="text-white text-[17px] font-semibold tracking-wide hover:text-gray-400 transition-colors">About Me</button>
     </div>
 
-    <div id="window-about" class="os-window top-[20%] left-[10%] w-[800px] min-h-[400px] z-40">
-        <div class="window-header px-12">
-            <span class="text-[#a0a0a0] italic font-light text-[15px] tracking-wide">About Me</span>
-            <div class="window-controls flex -mr-1.5">
-                <button onclick="closeWindow('window-about')">
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <div id="window-about" class="os-window top-[20%] left-[10%] w-[800px] z-40">
+        <div class="window-header">
+            <span class="w3d-title">About Me</span>
+            <div class="window-controls flex">
+                <button class="w3d-close" onclick="closeWindow('window-about')" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>
                 </button>
             </div>
         </div>
-        <div class="px-12 pb-12 pt-8 bg-[#0a0a0a] flex-1 flex flex-col justify-center">
-            <h1 class="text-white text-[5.5rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
-            <p class="text-[#d1d1d1] text-[17px] leading-[1.6] max-w-2xl font-normal">
+        <div class="about-body pr-12 pb-[54px] pt-[46px] bg-[#0a0a0a] flex-1 flex flex-col justify-center">
+            <h1 class="text-white text-[4.2075rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
+            <p class="text-[#d1d1d1] text-[13.005px] leading-[1.6] max-w-2xl font-normal">
                 Is a 3D motion Designer and Visual artist based in Mumbai, India. Currently<br>
                 wokring as a CG generalist at Ace Blend and creates lives concert visuals<br>
                 on the side.
@@ -236,7 +256,7 @@
             <span class="w3d-title">3D motion</span>
             <div class="window-controls flex">
                 <button class="w3d-close" onclick="closeWindow('window-3d')" aria-label="Close">
-                    <svg viewBox="0 0 12 12" fill="none"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>
                 </button>
             </div>
         </div>
