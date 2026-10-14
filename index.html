@@ -38,6 +38,7 @@
             cursor: move;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
             user-select: none;
+            touch-action: none;
         }
 
         .window-controls button {
@@ -400,27 +401,40 @@
             document.getElementById(winId).classList.add('hidden');
         }
 
-        // Generic window dragging
-        let draggedWin = null;
-        let sX, sY, iL, iT;
+        // Generic window dragging: pointer capture keeps the window locked to the cursor
+        // even when the cursor leaves the header or passes over the embedded 3D scene.
+        const bgFrame = document.querySelector('iframe');
 
         document.querySelectorAll('.window-header').forEach(header => {
-            header.addEventListener('mousedown', (e) => {
-                if (e.target.closest('.window-controls')) return;
-                draggedWin = header.closest('.os-window');
-                bringToFront(draggedWin.id);
-                sX = e.clientX; sY = e.clientY;
-                const rect = draggedWin.getBoundingClientRect();
-                iL = rect.left; iT = rect.top;
-            });
-        });
+            let win = null, offX = 0, offY = 0;
 
-        document.addEventListener('mousemove', (e) => {
-            if (!draggedWin) return;
-            draggedWin.style.left = (iL + (e.clientX - sX)) + 'px';
-            draggedWin.style.top = (iT + (e.clientY - sY)) + 'px';
+            header.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('.window-controls')) return;
+                win = header.closest('.os-window');
+                bringToFront(win.id);
+                const rect = win.getBoundingClientRect();
+                offX = e.clientX - rect.left;
+                offY = e.clientY - rect.top;
+                header.setPointerCapture(e.pointerId);
+                bgFrame.style.pointerEvents = 'none';
+                e.preventDefault();
+            });
+
+            header.addEventListener('pointermove', (e) => {
+                if (!win) return;
+                win.style.left = (e.clientX - offX) + 'px';
+                win.style.top = (e.clientY - offY) + 'px';
+            });
+
+            const stop = (e) => {
+                if (!win) return;
+                win = null;
+                bgFrame.style.pointerEvents = '';
+                if (header.hasPointerCapture(e.pointerId)) header.releasePointerCapture(e.pointerId);
+            };
+            header.addEventListener('pointerup', stop);
+            header.addEventListener('pointercancel', stop);
         });
-        document.addEventListener('mouseup', () => { draggedWin = null; });
 
         document.querySelectorAll('.os-window').forEach(win => {
             win.addEventListener('mousedown', () => bringToFront(win.id));
