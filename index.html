@@ -5,14 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sachin Iyer - Portfolio</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --grid-cols: 8;
-            --grid-rows: 6;
-            --grid-gutter: 2%;
-        }
-
         body {
             font-family: 'Inter', sans-serif;
             margin: 0;
@@ -61,76 +55,139 @@
             background: rgba(255,255,255,0.1);
         }
 
-        .perspective-1000 { perspective: 1000px; }
-        
+        /* ================= 3D MOTION WINDOW ================= */
+        /* All sizes are in cqw so the layout scales as one piece, matching the design frame (1726px wide window). */
+        #window-3d {
+            container-type: inline-size;
+            top: 43px;
+            left: 4.58vw;
+            width: 89.9vw;
+            height: calc(100vh - 190px);
+            min-height: 360px;
+            background: #030a0a;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        #window-3d .window-header {
+            background: #2a2a2a;
+            height: 4.46cqw;
+            min-height: 44px;
+            padding: 0 1.2cqw 0 13.3cqw;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+            flex-shrink: 0;
+        }
+
+        .w3d-title {
+            font-style: italic;
+            font-weight: 300;
+            font-size: 1.62cqw;
+            color: #bdbdbd;
+            letter-spacing: 0;
+        }
+
+        #window-3d .window-controls button.w3d-close {
+            width: 2.55cqw;
+            height: 2.55cqw;
+            min-width: 28px;
+            min-height: 28px;
+            border-radius: 6px;
+            background: rgba(120, 140, 190, 0.08);
+            color: #a9a9a9;
+        }
+        #window-3d .window-controls button.w3d-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        #window-3d .w3d-close svg { width: 45%; height: 45%; }
+
+        .w3d-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-top: 5.74cqw;
+            padding-bottom: 6cqw;
+        }
+
+        .w3d-col {
+            container-type: inline-size;
+            width: 74.5cqw;
+            margin-left: 12.98cqw;
+        }
+
+        /* Carousel */
+        .w3d-carousel {
+            position: relative;
+            height: 31.2cqw;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+            overflow-x: clip;
+            overflow-y: visible;
+        }
+        #carousel-track { position: absolute; inset: 0; }
+
         .carousel-item {
             position: absolute;
+            left: 50%;
+            top: 12.52cqw;
+            width: var(--s);
+            height: var(--s);
+            transform: translate(calc(-50% + var(--x)), -50%);
             transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
-            transform-style: preserve-3d;
             cursor: pointer;
-            border-radius: 8px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-            border: 1px solid rgba(255,255,255,0.05);
-            overflow: hidden;
-        }
-
-        .grid-container {
-            display: grid;
-            grid-template-columns: repeat(var(--grid-cols), 1fr);
-            grid-template-rows: repeat(var(--grid-rows), 1fr);
-            gap: var(--grid-gutter);
-            width: 100%;
-            height: 100%;
-            position: relative;
-            padding: var(--grid-gutter);
-        }
-
-        .grid-element {
-            position: relative;
-            grid-column: var(--col-start, 1) / span var(--col-span, 1);
-            grid-row: var(--row-start, 1) / span var(--row-span, 1);
-            transition: all 0.2s ease;
-        }
-
-        .edit-mode .grid-container {
-            background-image: 
-                linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-            background-size: calc((100% + var(--grid-gutter)) / var(--grid-cols)) calc((100% + var(--grid-gutter)) / var(--grid-rows));
-        }
-
-        .edit-mode .grid-element {
-            outline: 1px dashed rgba(255,255,255,0.3);
-            cursor: grab;
-            background: rgba(255,255,255,0.02);
-        }
-
-        .edit-mode .grid-element.selected {
-            outline: 2px solid #3b82f6;
-            background: rgba(59, 130, 246, 0.1);
-            z-index: 50;
-        }
-
-        .resize-handle {
-            display: none;
-            position: absolute;
-            width: 10px;
-            height: 10px;
-            background: #000;
-            border: 2px solid #3b82f6;
             border-radius: 2px;
-            z-index: 100;
+            overflow: hidden;
+            background: #fff;
+        }
+        .carousel-item img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+
+        /* Detail grid */
+        .w3d-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 2.64cqw;
+            row-gap: 1.48cqw;
         }
 
-        .edit-mode .selected .resize-handle { display: block; }
-        .rh-nw { top: -5px; left: -5px; cursor: nwse-resize; }
-        .rh-ne { top: -5px; right: -5px; cursor: nesw-resize; }
-        .rh-sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
-        .rh-se { bottom: -5px; right: -5px; cursor: nwse-resize; }
-        .rh-e { top: calc(50% - 5px); right: -5px; cursor: ew-resize; }
-        .rh-s { bottom: -5px; left: calc(50% - 5px); cursor: ns-resize; }
+        .w3d-img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 626 / 393;
+            object-fit: cover;
+            background: #fff;
+        }
 
-        /* Hide scrollbars */
+        .w3d-name {
+            margin: 3.93cqw 0 4.35cqw;
+            font-size: 8.09cqw;
+            line-height: 1;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            color: #fff;
+        }
+
+        .w3d-info {
+            margin-top: 1.79cqw;
+            height: 36cqw;
+        }
+
+        .w3d-meta {
+            display: flex;
+            justify-content: space-between;
+            padding: 2.9cqw 2.5cqw 0 0;
+        }
+        .w3d-meta .lbl { font-size: 1.87cqw; line-height: 1.2; font-weight: 500; color: #9a9a9a; }
+        .w3d-meta .val { font-size: 1.87cqw; line-height: 1.2; font-weight: 400; color: #fff; margin-top: 1.32cqw; }
+        .w3d-meta .right { text-align: center; }
+
+        .w3d-desc {
+            margin: 8.1cqw 0 0;
+            max-width: 43.5cqw;
+            font-size: 1.71cqw;
+            line-height: 1.31;
+            font-weight: 400;
+            color: #dcdcdc;
+        }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
@@ -143,7 +200,7 @@
         <iframe
             src="https://www.useblurry.com/shared/ZzMmhaEElE3j?embed=true&scroll-capture=focus"
             title="Yellow Jeep"
-            style="border: none; width: 100%; height: 100%;" 
+            style="border: none; width: 100%; height: 100%;"
             class="opacity-60 pointer-events-auto">
         </iframe>
     </div>
@@ -155,7 +212,6 @@
     </div>
 
     <div id="window-about" class="os-window top-[20%] left-[10%] w-[800px] min-h-[400px] z-40">
-        <!-- Header -->
         <div class="window-header px-12">
             <span class="text-[#a0a0a0] italic font-light text-[15px] tracking-wide">About Me</span>
             <div class="window-controls flex -mr-1.5">
@@ -164,7 +220,6 @@
                 </button>
             </div>
         </div>
-        <!-- Body -->
         <div class="px-12 pb-12 pt-8 bg-[#0a0a0a] flex-1 flex flex-col justify-center">
             <h1 class="text-white text-[5.5rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
             <p class="text-[#d1d1d1] text-[17px] leading-[1.6] max-w-2xl font-normal">
@@ -175,233 +230,147 @@
         </div>
     </div>
 
-    <div id="window-3d" class="os-window hidden top-[15%] left-[25%] z-30" style="width: 60%; min-width: 800px; min-height: 600px;">
-        
-        <!-- Header -->
-        <div class="window-header px-6">
-            <span class="text-[#a0a0a0] italic font-light text-[15px] tracking-wide">3D Motion</span>
-            
-            <div class="flex items-center space-x-6">
-                <!-- Layout Editor Toggle (Subtle) -->
-                <button onclick="toggleEditMode()" id="edit-btn" class="text-xs border border-white/20 px-2 py-1 rounded text-gray-400 hover:text-white hover:border-white/50 transition-colors">
-                    Edit Layout
+    <!-- 3D MOTION WINDOW -->
+    <div id="window-3d" class="os-window hidden z-30">
+        <div class="window-header">
+            <span class="w3d-title">3D motion</span>
+            <div class="window-controls flex">
+                <button class="w3d-close" onclick="closeWindow('window-3d')" aria-label="Close">
+                    <svg viewBox="0 0 12 12" fill="none"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
                 </button>
-                
-                <div class="window-controls flex -mr-1.5">
-                    <button onclick="closeWindow('window-3d')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-                </div>
             </div>
         </div>
 
-        <!-- Body (Figma Grid Canvas) -->
-        <div id="grid-canvas" class="flex-grow bg-[#0a0a0a] overflow-hidden relative flex flex-col" style="resize: both;">
-            
-            <div class="grid-container w-full flex-grow">
-                
-                <!-- Component 1: Carousel -->
-                <div id="comp-carousel" class="grid-element perspective-1000 flex items-center justify-center bg-white/5 rounded-lg border border-white/5" data-id="carousel">
-                    <div id="carousel-track" class="w-full h-full relative flex items-center justify-center">
-                        <!-- Items injected by JS -->
+        <div class="w3d-scroll">
+            <div class="w3d-col">
+                <section class="w3d-carousel">
+                    <div id="carousel-track"></div>
+                </section>
+
+                <section class="w3d-grid">
+                    <div>
+                        <h2 id="detail-title" class="w3d-name">Project</h2>
+                        <img id="detail-img-1" class="w3d-img" src="" alt="">
                     </div>
-                    <!-- Editor Handles -->
-                    <div class="resize-handle rh-nw" onmousedown="startResize(event, 'nw')"></div>
-                    <div class="resize-handle rh-ne" onmousedown="startResize(event, 'ne')"></div>
-                    <div class="resize-handle rh-sw" onmousedown="startResize(event, 'sw')"></div>
-                    <div class="resize-handle rh-se" onmousedown="startResize(event, 'se')"></div>
-                    <div class="resize-handle rh-e" onmousedown="startResize(event, 'e')"></div>
-                    <div class="resize-handle rh-s" onmousedown="startResize(event, 's')"></div>
-                    <div class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded hidden label font-bold uppercase tracking-wider shadow">Carousel</div>
-                </div>
 
-                <!-- Component 2: Text Info -->
-                <div id="comp-text" class="grid-element flex flex-col justify-center" data-id="text">
-                    <h2 id="detail-title" class="text-6xl font-black mb-4 text-white uppercase tracking-tighter leading-none">Project Title</h2>
-                    <p id="detail-desc" class="text-base text-gray-400 leading-relaxed max-w-md">
-                        Project description loading...
-                    </p>
-                    <div class="resize-handle rh-nw" onmousedown="startResize(event, 'nw')"></div>
-                    <div class="resize-handle rh-ne" onmousedown="startResize(event, 'ne')"></div>
-                    <div class="resize-handle rh-sw" onmousedown="startResize(event, 'sw')"></div>
-                    <div class="resize-handle rh-se" onmousedown="startResize(event, 'se')"></div>
-                    <div class="resize-handle rh-e" onmousedown="startResize(event, 'e')"></div>
-                    <div class="resize-handle rh-s" onmousedown="startResize(event, 's')"></div>
-                    <div class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded hidden label font-bold uppercase tracking-wider shadow">Text Box</div>
-                </div>
+                    <div class="w3d-info">
+                        <div class="w3d-meta">
+                            <div>
+                                <div class="lbl">YEAR</div>
+                                <div id="detail-year" class="val"></div>
+                            </div>
+                            <div class="right">
+                                <div class="lbl">SERVICE</div>
+                                <div id="detail-service" class="val"></div>
+                            </div>
+                        </div>
+                        <p id="detail-desc" class="w3d-desc"></p>
+                    </div>
 
-                <!-- Component 3: Images -->
-                <div id="comp-images" class="grid-element flex flex-col gap-4 justify-center" data-id="images">
-                    <img id="detail-img-1" src="" class="w-full h-full object-cover rounded-lg bg-[#1a1a1a] border border-white/10 shadow-lg">
-                    <div class="resize-handle rh-nw" onmousedown="startResize(event, 'nw')"></div>
-                    <div class="resize-handle rh-ne" onmousedown="startResize(event, 'ne')"></div>
-                    <div class="resize-handle rh-sw" onmousedown="startResize(event, 'sw')"></div>
-                    <div class="resize-handle rh-se" onmousedown="startResize(event, 'se')"></div>
-                    <div class="resize-handle rh-e" onmousedown="startResize(event, 'e')"></div>
-                    <div class="resize-handle rh-s" onmousedown="startResize(event, 's')"></div>
-                    <div class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded hidden label font-bold uppercase tracking-wider shadow">Media Stack</div>
-                </div>
-
+                    <img id="detail-img-2" class="w3d-img" src="" alt="">
+                    <img id="detail-img-3" class="w3d-img" src="" alt="">
+                </section>
             </div>
-        </div>
-    </div>
-
-    <div id="figma-panel" class="hidden absolute top-20 right-6 w-72 bg-[#1a1a1a] rounded-lg border border-white/10 shadow-2xl z-50 flex flex-col overflow-hidden font-sans">
-        <div class="bg-[#252525] text-gray-300 text-xs font-bold px-4 py-3 uppercase tracking-wider flex justify-between items-center border-b border-white/5">
-            <span>Grid Inspector</span>
-            <button onclick="toggleEditMode()" class="hover:text-white transition-colors">✕</button>
-        </div>
-        <div class="p-4 flex flex-col gap-5 text-sm bg-[#1a1a1a]">
-            <div class="text-xs text-gray-400 font-mono leading-relaxed">Select an element to edit layout on the 8x6 grid. Drag elements to move. Drag handles to resize.</div>
-            
-            <div class="border-t border-white/10 pt-4">
-                <label class="block text-xs font-bold text-gray-300 mb-3 uppercase tracking-wide">Default Startup Size</label>
-                <div class="flex gap-3">
-                    <div class="flex-1">
-                        <span class="text-[10px] text-gray-500 mb-1 block">Width (%)</span>
-                        <input type="number" id="win-w" value="60" class="w-full bg-[#0a0a0a] border border-white/10 rounded px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500 transition-colors">
-                    </div>
-                    <div class="flex-1">
-                        <span class="text-[10px] text-gray-500 mb-1 block">Height (%)</span>
-                        <input type="number" id="win-h" value="70" class="w-full bg-[#0a0a0a] border border-white/10 rounded px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500 transition-colors">
-                    </div>
-                </div>
-            </div>
-
-            <button onclick="saveLayoutGlobally()" class="w-full mt-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded transition-colors shadow-sm">
-                SAVE LAYOUT
-            </button>
         </div>
     </div>
 
     <script>
-        // --- 1. DEFAULT LAYOUT DEFINITION (Updated for Dark Mode Alignment) ---
-        const DEFAULT_LAYOUT = {
-            window: { w: 60, h: 75 },
-            elements: {
-                carousel: { colStart: 2, colSpan: 6, rowStart: 1, rowSpan: 3 },
-                text:     { colStart: 2, colSpan: 3, rowStart: 4, rowSpan: 2 },
-                images:   { colStart: 5, colSpan: 3, rowStart: 4, rowSpan: 3 }
-            }
-        };
+        // --- PROJECTS DATA ---
+        const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin. Sed feugiat mauris vel augue varius, ac egestas dolor commodo. orci, id blandit nibh blandit eu. Aenean pretium posuere fringilla. Vestibulum finibus nulla ut massa facilisis, non sagittis arcu congue. Etiam eu felis dictum, rutrum est nec, finibus.";
+        const thumb = (t) => `https://placehold.co/600x600/ffffff/000000?text=${t}`;
+        const wide = (t) => `https://placehold.co/1252x786/ffffff/000000?text=${t}`;
 
-        let currentLayout = JSON.parse(localStorage.getItem('sachin_portfolio_layout_v2')) || DEFAULT_LAYOUT;
-
-        // --- 2. PROJECTS DATA ---
         const projects = [
-            { id: 0, title: "Neon Grids", desc: "A retro-futuristic dive into neon vectors exploring synthwave aesthetics mapped onto 3D grid layouts.", imgThumb: "https://placehold.co/600x600/1a1a1a/FFF?text=N", imgMain: "https://placehold.co/800x500/1a1a1a/FFF?text=Neon+Main" },
-            { id: 1, title: "Splat Arch", desc: "Using Gaussian splatting to rebuild architectural ruins retaining the hazy memory-like quality of the space.", imgThumb: "https://placehold.co/600x600/2a2a2a/FFF?text=A", imgMain: "https://placehold.co/800x500/2a2a2a/FFF?text=Arch+Main" },
-            { id: 2, title: "Fluid Sims", desc: "Simulation of liquid metals reacting to audio frequencies in procedural motion design.", imgThumb: "https://placehold.co/600x600/3a3a3a/FFF?text=F", imgMain: "https://placehold.co/800x500/3a3a3a/FFF?text=Fluid+Main" },
-            { id: 3, title: "Cyber Flora", desc: "Organic plant life fused with hard surface mechanical designs investigating nature and technology.", imgThumb: "https://placehold.co/600x600/111111/FFF?text=C", imgMain: "https://placehold.co/800x500/111111/FFF?text=Flora+Main" },
-            { id: 4, title: "Void Space", desc: "Minimalist conceptual environments playing with light falloff and absolute darkness.", imgThumb: "https://placehold.co/600x600/050505/FFF?text=V", imgMain: "https://placehold.co/800x500/050505/FFF?text=Void+Main" },
-            { id: 5, title: "Prism Glass", desc: "Refraction studies through complex glass geometry exploring chromatic aberration and light bending.", imgThumb: "https://placehold.co/600x600/4a4a4a/FFF?text=P", imgMain: "https://placehold.co/800x500/4a4a4a/FFF?text=Glass+Main" }
+            { id: 0, title: "Lovetc",      year: "2025-NOW", service: "VISUALS", desc: LOREM, imgThumb: thumb("1"), imgs: [wide("Lovetc+1"), wide("Lovetc+2"), wide("Lovetc+3")] },
+            { id: 1, title: "Splat Arch",  year: "2025",     service: "3D",      desc: "Using Gaussian splatting to rebuild architectural ruins retaining the hazy memory-like quality of the space.", imgThumb: thumb("2"), imgs: [wide("Arch+1"), wide("Arch+2"), wide("Arch+3")] },
+            { id: 2, title: "Fluid Sims",  year: "2025",     service: "MOTION",  desc: "Simulation of liquid metals reacting to audio frequencies in procedural motion design.", imgThumb: thumb("3"), imgs: [wide("Fluid+1"), wide("Fluid+2"), wide("Fluid+3")] },
+            { id: 3, title: "Cyber Flora", year: "2024",     service: "3D",      desc: "Organic plant life fused with hard surface mechanical designs investigating nature and technology.", imgThumb: thumb("4"), imgs: [wide("Flora+1"), wide("Flora+2"), wide("Flora+3")] },
+            { id: 4, title: "Void Space",  year: "2024",     service: "VISUALS", desc: "Minimalist conceptual environments playing with light falloff and absolute darkness.", imgThumb: thumb("5"), imgs: [wide("Void+1"), wide("Void+2"), wide("Void+3")] },
+            { id: 5, title: "Prism Glass", year: "2024",     service: "3D",      desc: "Refraction studies through complex glass geometry exploring chromatic aberration and light bending.", imgThumb: thumb("6"), imgs: [wide("Glass+1"), wide("Glass+2"), wide("Glass+3")] }
         ];
 
         let currentIndex = 0;
         const total = projects.length;
 
-        // --- 3. INIT & RENDER ---
-        function applyLayout() {
-            const win = document.getElementById('window-3d');
-            win.style.width = currentLayout.window.w + '%';
-            win.style.height = currentLayout.window.h + '%';
-            
-            document.getElementById('win-w').value = currentLayout.window.w;
-            document.getElementById('win-h').value = currentLayout.window.h;
-
-            Object.entries(currentLayout.elements).forEach(([id, styles]) => {
-                const el = document.getElementById(`comp-${id}`);
-                if(el) {
-                    el.style.setProperty('--col-start', styles.colStart);
-                    el.style.setProperty('--col-span', styles.colSpan);
-                    el.style.setProperty('--row-start', styles.rowStart);
-                    el.style.setProperty('--row-span', styles.rowSpan);
-                }
-            });
-        }
+        // Carousel states: size, x offset (cqw of the content column), brightness.
+        // Sizes and offsets measured from the design frame; items sit edge to edge, centre item on top.
+        const CENTER_SHIFT = 0.54;
+        const STATES = {
+            0:  { s: 27.22, x: 0,      b: 1,   z: 10 },
+            1:  { s: 24.1,  x: 25.66,  b: 0.6, z: 9 },
+            2:  { s: 20.53, x: 47.98,  b: 0.4, z: 8 }
+        };
 
         function initCarousel() {
             const track = document.getElementById('carousel-track');
             track.innerHTML = '';
             projects.forEach((proj, idx) => {
                 const el = document.createElement('div');
-                // Made carousel items slightly larger and purely square
-                el.className = `carousel-item aspect-square w-[35%] max-w-[280px] flex items-center justify-center`;
+                el.className = 'carousel-item';
                 el.dataset.index = idx;
-                
-                el.onclick = () => {
-                    if(isEditMode) return;
-                    currentIndex = idx;
-                    renderCarousel();
-                };
-                
-                el.innerHTML = `<img src="${proj.imgThumb}" class="w-full h-full object-cover pointer-events-none" draggable="false" />`;
+                el.onclick = () => { currentIndex = idx; renderCarousel(); };
+                el.innerHTML = `<img src="${proj.imgThumb}" draggable="false" alt="" />`;
                 track.appendChild(el);
             });
-            requestAnimationFrame(() => renderCarousel());
+            renderCarousel();
         }
 
         function renderCarousel() {
             const items = document.querySelectorAll('.carousel-item');
-            if (items.length === 0) return;
+            if (!items.length) return;
 
             items.forEach((item, idx) => {
-                // Infinite scroll math
                 let diff = (idx - currentIndex + total) % total;
-                if (diff > Math.floor(total / 2)) diff -= total; 
-                
-                // Show 5 items (center + 2 on each side)
-                const isVisible = Math.abs(diff) <= 2;
-                item.style.pointerEvents = (isVisible && !isEditMode) ? 'auto' : 'none';
-                item.style.opacity = isVisible ? '1' : '0';
+                if (diff > Math.floor(total / 2)) diff -= total;
 
-                // 3D positioning logic
-                if (diff === 0) {
-                    item.style.transform = `translateX(0) scale(1) rotateY(0deg)`;
-                    item.style.zIndex = 10;
-                    item.style.filter = 'brightness(1)';
-                } else if (diff === -1) {
-                    item.style.transform = `translateX(-65%) scale(0.85) rotateY(15deg)`;
-                    item.style.zIndex = 9;
-                    item.style.filter = 'brightness(0.5)';
-                } else if (diff === 1) {
-                    item.style.transform = `translateX(65%) scale(0.85) rotateY(-15deg)`;
-                    item.style.zIndex = 9;
-                    item.style.filter = 'brightness(0.5)';
-                } else if (diff === -2) {
-                    item.style.transform = `translateX(-120%) scale(0.7) rotateY(25deg)`;
-                    item.style.zIndex = 8;
-                    item.style.filter = 'brightness(0.2)';
-                } else if (diff === 2) {
-                    item.style.transform = `translateX(120%) scale(0.7) rotateY(-25deg)`;
-                    item.style.zIndex = 8;
-                    item.style.filter = 'brightness(0.2)';
-                }
+                const abs = Math.abs(diff);
+                const visible = abs <= 2;
+                const st = STATES[Math.min(abs, 2)];
+                const dir = diff < 0 ? -1 : 1;
+
+                item.style.setProperty('--s', st.s + 'cqw');
+                item.style.setProperty('--x', (dir * st.x + CENTER_SHIFT) + 'cqw');
+                item.style.zIndex = st.z;
+                item.style.filter = `brightness(${st.b})`;
+                item.style.opacity = visible ? '1' : '0';
+                item.style.pointerEvents = visible ? 'auto' : 'none';
             });
 
-            // Update bottom info
             const p = projects[currentIndex];
             document.getElementById('detail-title').innerText = p.title;
+            document.getElementById('detail-year').innerText = p.year;
+            document.getElementById('detail-service').innerText = p.service;
             document.getElementById('detail-desc').innerText = p.desc;
-            document.getElementById('detail-img-1').src = p.imgMain;
+            p.imgs.forEach((src, i) => { document.getElementById(`detail-img-${i + 1}`).src = src; });
+            fitTitle();
         }
 
-        // --- 4. WINDOW MANAGEMENT ---
+        // Keep long project names on one line inside the left column
+        function fitTitle() {
+            const t = document.getElementById('detail-title');
+            if (!t || t.offsetParent === null) return;
+            t.style.fontSize = '';
+            if (t.scrollWidth > t.clientWidth) {
+                const base = parseFloat(getComputedStyle(t).fontSize);
+                t.style.fontSize = (base * t.clientWidth / t.scrollWidth) + 'px';
+            }
+        }
+
+        // --- WINDOW MANAGEMENT ---
         let zIndexCounter = 100;
-        let windowStates = {};
 
         function bringToFront(winId) {
             const win = document.getElementById(winId);
-            if(win) {
-                zIndexCounter++;
-                win.style.zIndex = zIndexCounter;
-            }
+            if (win) { zIndexCounter++; win.style.zIndex = zIndexCounter; }
         }
 
         function toggleWindow(winId) {
             const win = document.getElementById(winId);
+            if (!win) return;
             if (win.classList.contains('hidden')) {
                 win.classList.remove('hidden');
                 bringToFront(winId);
-                if(winId === 'window-3d') setTimeout(renderCarousel, 50);
+                if (winId === 'window-3d') requestAnimationFrame(renderCarousel);
             } else {
                 bringToFront(winId);
             }
@@ -411,48 +380,15 @@
             document.getElementById(winId).classList.add('hidden');
         }
 
-        function minimizeWindow(winId) {
-            const win = document.getElementById(winId);
-            win.classList.add('hidden'); // Simple hide for now, acting like dock minimization
-        }
-
-        function maximizeWindow(winId) {
-            const win = document.getElementById(winId);
-            if (!windowStates[winId] || !windowStates[winId].maximized) {
-                // Save prev state
-                windowStates[winId] = {
-                    maximized: true,
-                    w: win.style.width, h: win.style.height, 
-                    t: win.style.top, l: win.style.left
-                };
-                win.style.top = '20px';
-                win.style.left = '20px';
-                win.style.width = 'calc(100vw - 40px)';
-                win.style.height = 'calc(100vh - 120px)'; // leave room for dock
-                win.style.borderRadius = '12px';
-            } else {
-                // Restore
-                const state = windowStates[winId];
-                win.style.top = state.t;
-                win.style.left = state.l;
-                win.style.width = state.w;
-                win.style.height = state.h;
-                state.maximized = false;
-            }
-            if(winId === 'window-3d') setTimeout(renderCarousel, 50);
-        }
-
-        // Generic Window Dragging
+        // Generic window dragging
         let draggedWin = null;
         let sX, sY, iL, iT;
 
         document.querySelectorAll('.window-header').forEach(header => {
             header.addEventListener('mousedown', (e) => {
-                if(e.target.closest('.window-controls') || e.target.closest('#edit-btn')) return;
-                
+                if (e.target.closest('.window-controls')) return;
                 draggedWin = header.closest('.os-window');
                 bringToFront(draggedWin.id);
-                
                 sX = e.clientX; sY = e.clientY;
                 const rect = draggedWin.getBoundingClientRect();
                 iL = rect.left; iT = rect.top;
@@ -464,192 +400,19 @@
             draggedWin.style.left = (iL + (e.clientX - sX)) + 'px';
             draggedWin.style.top = (iT + (e.clientY - sY)) + 'px';
         });
-
         document.addEventListener('mouseup', () => { draggedWin = null; });
-        
-        // Click to focus window
+
         document.querySelectorAll('.os-window').forEach(win => {
             win.addEventListener('mousedown', () => bringToFront(win.id));
         });
 
-
-        // --- 5. FIGMA GRID EDITOR ENGINE ---
-        let isEditMode = false;
-        let selectedEl = null;
-        let isDraggingElement = false;
-        let isResizing = false;
-        let resizeDir = '';
-        let dragStartX, dragStartY;
-        let initialGrid = {};
-        
-        const gridCols = 8, gridRows = 6;
-
-        function toggleEditMode() {
-            isEditMode = !isEditMode;
-            const canvas = document.getElementById('grid-canvas');
-            const panel = document.getElementById('figma-panel');
-            const btn = document.getElementById('edit-btn');
-            
-            if (isEditMode) {
-                canvas.classList.add('edit-mode');
-                panel.classList.remove('hidden');
-                btn.classList.add('bg-white', 'text-black', 'border-white');
-                document.querySelectorAll('.label').forEach(l => l.classList.remove('hidden'));
-            } else {
-                canvas.classList.remove('edit-mode');
-                panel.classList.add('hidden');
-                btn.classList.remove('bg-white', 'text-black', 'border-white');
-                if(selectedEl) selectedEl.classList.remove('selected');
-                selectedEl = null;
-                document.querySelectorAll('.label').forEach(l => l.classList.add('hidden'));
-            }
-            renderCarousel();
-        }
-
-        // Element Selection
-        document.querySelectorAll('.grid-element').forEach(el => {
-            el.addEventListener('mousedown', (e) => {
-                if (!isEditMode || e.target.classList.contains('resize-handle')) return;
-                e.stopPropagation();
-                
-                if(selectedEl) selectedEl.classList.remove('selected');
-                selectedEl = el;
-                selectedEl.classList.add('selected');
-                
-                isDraggingElement = true;
-                dragStartX = e.clientX;
-                dragStartY = e.clientY;
-                
-                initialGrid = {
-                    colStart: parseInt(getComputedStyle(el).getPropertyValue('--col-start')),
-                    colSpan: parseInt(getComputedStyle(el).getPropertyValue('--col-span')),
-                    rowStart: parseInt(getComputedStyle(el).getPropertyValue('--row-start')),
-                    rowSpan: parseInt(getComputedStyle(el).getPropertyValue('--row-span'))
-                };
-            });
-        });
-
-        function startResize(e, dir) {
-            if(!isEditMode) return;
-            e.stopPropagation();
-            isResizing = true;
-            resizeDir = dir;
-            dragStartX = e.clientX;
-            dragStartY = e.clientY;
-            
-            initialGrid = {
-                colStart: parseInt(getComputedStyle(selectedEl).getPropertyValue('--col-start')),
-                colSpan: parseInt(getComputedStyle(selectedEl).getPropertyValue('--col-span')),
-                rowStart: parseInt(getComputedStyle(selectedEl).getPropertyValue('--row-start')),
-                rowSpan: parseInt(getComputedStyle(selectedEl).getPropertyValue('--row-span'))
-            };
-        }
-
-        document.addEventListener('mousemove', (e) => {
-            if (!isEditMode || (!isDraggingElement && !isResizing) || !selectedEl) return;
-            
-            const container = document.querySelector('.grid-container');
-            const rect = container.getBoundingClientRect();
-            
-            const cellW = rect.width / gridCols;
-            const cellH = rect.height / gridRows;
-            
-            const dx = e.clientX - dragStartX;
-            const dy = e.clientY - dragStartY;
-            
-            const colDiff = Math.round(dx / cellW);
-            const rowDiff = Math.round(dy / cellH);
-
-            let newCS = initialGrid.colStart;
-            let newRS = initialGrid.rowStart;
-            let newCW = initialGrid.colSpan;
-            let newCH = initialGrid.rowSpan;
-
-            if (isDraggingElement) {
-                newCS = Math.max(1, Math.min(gridCols - newCW + 1, initialGrid.colStart + colDiff));
-                newRS = Math.max(1, Math.min(gridRows - newCH + 1, initialGrid.rowStart + rowDiff));
-            } else if (isResizing) {
-                if (resizeDir.includes('e')) {
-                    newCW = Math.max(1, Math.min(gridCols - newCS + 1, initialGrid.colSpan + colDiff));
-                }
-                if (resizeDir.includes('s')) {
-                    newCH = Math.max(1, Math.min(gridRows - newRS + 1, initialGrid.rowSpan + rowDiff));
-                }
-                if (resizeDir.includes('w')) {
-                    newCS = Math.max(1, Math.min(initialGrid.colStart + initialGrid.colSpan - 1, initialGrid.colStart + colDiff));
-                    newCW = initialGrid.colSpan - (newCS - initialGrid.colStart);
-                }
-                if (resizeDir.includes('n')) {
-                    newRS = Math.max(1, Math.min(initialGrid.rowStart + initialGrid.rowSpan - 1, initialGrid.rowStart + rowDiff));
-                    newCH = initialGrid.rowSpan - (newRS - initialGrid.rowStart);
-                }
-            }
-
-            selectedEl.style.setProperty('--col-start', newCS);
-            selectedEl.style.setProperty('--row-start', newRS);
-            selectedEl.style.setProperty('--col-span', newCW);
-            selectedEl.style.setProperty('--row-span', newCH);
-            
-            if (selectedEl.id === 'comp-carousel') renderCarousel();
-        });
-
-        document.addEventListener('mouseup', () => {
-            isDraggingElement = false;
-            isResizing = false;
-        });
-
-        // Click outside to deselect
-        document.getElementById('grid-canvas').addEventListener('mousedown', (e) => {
-            if(isEditMode && e.target === document.querySelector('.grid-container')) {
-                if(selectedEl) selectedEl.classList.remove('selected');
-                selectedEl = null;
-            }
-        });
-
-        function saveLayoutGlobally() {
-            const layout = {
-                window: {
-                    w: document.getElementById('win-w').value,
-                    h: document.getElementById('win-h').value
-                },
-                elements: {}
-            };
-            
-            document.querySelectorAll('.grid-element').forEach(el => {
-                layout.elements[el.dataset.id] = {
-                    colStart: el.style.getPropertyValue('--col-start') || 1,
-                    colSpan: el.style.getPropertyValue('--col-span') || 1,
-                    rowStart: el.style.getPropertyValue('--row-start') || 1,
-                    rowSpan: el.style.getPropertyValue('--row-span') || 1,
-                };
-            });
-
-            localStorage.setItem('sachin_portfolio_layout_v2', JSON.stringify(layout));
-            currentLayout = layout;
-            
-            applyLayout();
-            
-            const btn = document.querySelector('#figma-panel button');
-            const originalText = btn.innerText;
-            btn.innerText = "SAVED!";
-            btn.classList.add('bg-green-600');
-            setTimeout(() => {
-                btn.innerText = originalText;
-                btn.classList.remove('bg-green-600');
-            }, 1000);
-        }
-
         // Init
         window.addEventListener('DOMContentLoaded', () => {
-            applyLayout();
             initCarousel();
-            // Initially bring about me window to front
             bringToFront('window-about');
         });
-        
-        // Handle window resize for carousel re-render
-        new ResizeObserver(() => { if(!isEditMode) renderCarousel(); }).observe(document.getElementById('grid-canvas'));
 
+        new ResizeObserver(fitTitle).observe(document.getElementById('window-3d'));
     </script>
 </body>
 </html>
