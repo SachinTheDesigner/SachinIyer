@@ -841,7 +841,9 @@
                     // The single-script build can't work these paths out itself, so give them explicitly
                     zstdDecoderUrl: new URL('lib/zstd-decoder.wasm', location.href).href,
                     gsafDecoderUrl: new URL('lib/gsaf-decoder.wasm', location.href).href,
-                    ui: false
+                    ui: false,
+                    // Without this the viewer plays a slow automatic orbit; with it the camera stays on your chosen view
+                    noanim: true
                 });
                 // Use the chosen camera, or frame the whole splat, then fade it in
                 const show = () => {
