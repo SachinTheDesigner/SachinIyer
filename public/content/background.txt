@@ -10,10 +10,20 @@
 # fov: field of view in degrees (smaller zooms in, larger shows more)
 # To pick the view by eye: open your site with ?camera-tool on the end of the address,
 # drag the splat to the view you want, click Copy camera, and paste the three lines below.
-splat: Flowers.sog
+#
+# Camera limits (optional), all measured from the starting view above. Leave a line out for no limit.
+# swing: most degrees the camera can turn left or right
+# tilt: most degrees the camera can tilt up or down
+# zoom: two numbers, closest and farthest, as multiples of the starting distance (0.8 1.3 = 20% closer, 30% farther)
+# pan: how far the camera can slide sideways, in scene units (0 = no sliding)
+splat: Flowers2.sog
 settings:
 fit: object
 opacity: 1
 camera: -1.779 0.576 -2.183
 target: 0.173 -1.508 -1.852
 fov: 85
+swing: 25
+tilt: 15
+zoom: 0.8 1.3
+pan: 0

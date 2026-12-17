@@ -850,6 +850,32 @@
                     }
                     box.style.opacity = cfg.opacity || '1';
                 };
+                // Limits on how far the camera can move, all measured from the starting view.
+                // swing = degrees left/right, tilt = degrees up/down, zoom = "min max" times the starting distance,
+                // pan = how far it can slide sideways (0 = not at all). Anything left out stays unlimited.
+                // The viewer starts in a fixed-camera mode and switches to orbit on the first drag, so the limits
+                // are set at that moment, measured from the view you chose.
+                window.__onOrbitAttach = (ctl) => {
+                    if (ctl.__limited) return;
+                    ctl.__limited = true;
+                    const root = ctl._targetRootPose, dist = ctl._targetChildPose.position.z;
+                    const V = (a, b) => new (root.pitchRange.constructor)(a, b);
+                    const has = (k) => cfg[k] !== undefined && cfg[k] !== '' && Number.isFinite(+cfg[k]);
+                    if (has('swing')) {
+                        const y = root.angles.y, d = Math.abs(+cfg.swing);
+                        ctl.yawRange = V(y - d, y + d);
+                    }
+                    if (has('tilt')) {
+                        const x = root.angles.x, d = Math.abs(+cfg.tilt);
+                        ctl.pitchRange = V(Math.max(-90, x - d), Math.min(90, x + d));
+                    }
+                    const z = nums(cfg.zoom);
+                    if (z.length === 2 && z.every(Number.isFinite)) ctl.zoomRange = V(dist * z[0], dist * z[1]);
+                    if (has('pan')) {
+                        const r = Math.abs(+cfg.pan), p = root.position;
+                        root.xRange = V(p.x - r, p.x + r); root.yRange = V(p.y - r, p.y + r); root.zRange = V(p.z - r, p.z + r);
+                    }
+                };
                 if (viewer.state.loaded) show(); else viewer.events.on('loaded:changed', (v) => { if (v) show(); });
                 window.backgroundViewer = viewer;
                 if (/[?&]camera-tool\b/.test(location.search)) addCameraTool(viewer);
