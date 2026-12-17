@@ -3,7 +3,7 @@
 # settings: optional path to a settings.json saved from SuperSplat Studio
 # fit: object (frames a single subject from outside) or environment (frames a space from inside)
 # opacity: 0 to 1, how strongly the splat shows behind the windows
-splat:
+splat: Flowers.sog
 settings:
 fit: object
 opacity: 1
