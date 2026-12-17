@@ -23,7 +23,7 @@ opacity: 1
 camera: -1.779 0.576 -2.183
 target: 0.173 -1.508 -1.852
 fov: 85
-swing: 25
-tilt: 15
-zoom: 0.8 1.3
+swing: 15
+tilt: 8
+zoom: 1 1
 pan: 0
