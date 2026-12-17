@@ -1,0 +1,9 @@
+title: Prism Glass
+year: 2024
+service: 3D
+thumb:
+image1:
+image2:
+image3:
+---
+Refraction studies through complex glass geometry exploring chromatic aberration and light bending.

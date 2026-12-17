@@ -1,0 +1,9 @@
+title: Fluid Sims
+year: 2025
+service: MOTION
+thumb:
+image1:
+image2:
+image3:
+---
+Simulation of liquid metals reacting to audio frequencies in procedural motion design.

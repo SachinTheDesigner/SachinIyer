@@ -1,0 +1,9 @@
+title: Void Space
+year: 2024
+service: VISUALS
+thumb:
+image1:
+image2:
+image3:
+---
+Minimalist conceptual environments playing with light falloff and absolute darkness.

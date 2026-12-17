@@ -353,7 +353,7 @@
 </head>
 <body>
 
-    <div id="splat-bg" class="fixed inset-0 z-0 bg-[#050505]"><div id="splat-viewer" style="width:100%;height:100%;opacity:0;transition:opacity 1.2s ease;"></div></div>
+    <div id="splat-bg" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;background:#050505;"><div id="splat-viewer" style="position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity 1.2s ease;"></div></div>
 
     <div class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-[#2a2a2a]/80 backdrop-blur-xl rounded-[20px] px-8 py-4 flex items-center space-x-10 shadow-2xl border border-white/10 z-50">
         <button onclick="toggleWindow('window-3d')" class="text-white text-[17px] font-semibold tracking-wide hover:text-gray-400 transition-colors">3D Motion</button>
@@ -785,9 +785,16 @@
                     container: box,
                     contentUrl: cfg.splat,
                     settings: cfg.settings || defaultSettings(cfg.fit === 'environment' ? 'environment' : 'object'),
+                    // The single-script build can't work these paths out itself, so give them explicitly
+                    zstdDecoderUrl: new URL('lib/zstd-decoder.wasm', location.href).href,
+                    gsafDecoderUrl: new URL('lib/gsaf-decoder.wasm', location.href).href,
                     ui: false
                 });
-                const show = () => { box.style.opacity = cfg.opacity || '1'; };
+                // Frame the whole splat in view, then fade it in
+                const show = () => {
+                    try { viewer.frameScene(); } catch (e) { console.warn('frameScene failed:', e.message); }
+                    box.style.opacity = cfg.opacity || '1';
+                };
                 if (viewer.state.loaded) show(); else viewer.events.on('loaded:changed', (v) => { if (v) show(); });
                 window.backgroundViewer = viewer;
             } catch (e) { console.warn('Background splat not loaded:', e.message); }

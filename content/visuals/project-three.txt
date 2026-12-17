@@ -1,0 +1,9 @@
+tab: Project Three
+act: Act Name
+title: Project Three
+media1:
+media2:
+media3:
+media4:
+---
+Short writeup about this project goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin.

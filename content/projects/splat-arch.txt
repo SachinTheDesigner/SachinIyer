@@ -1,0 +1,9 @@
+title: Splat Arch
+year: 2025
+service: 3D
+thumb:
+image1:
+image2:
+image3:
+---
+Using Gaussian splatting to rebuild architectural ruins retaining the hazy memory-like quality of the space.
