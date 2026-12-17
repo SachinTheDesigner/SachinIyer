@@ -58,7 +58,7 @@
 
         /* ================= 3D MOTION WINDOW ================= */
         /* All sizes are in cqw so the layout scales as one piece, matching the design frame (1726px wide window). */
-        #window-3d {
+        #window-3d, #window-visuals {
             container-type: inline-size;
             top: 11.85vh;
             left: 24.48vw;
@@ -89,7 +89,7 @@
             letter-spacing: 0;
         }
 
-        #window-3d .window-controls button.w3d-close {
+        #window-3d .window-controls button.w3d-close, #window-visuals .window-controls button.w3d-close {
             width: 2.55cqw;
             height: 2.55cqw;
             min-width: 22px;
@@ -98,8 +98,8 @@
             background: rgba(120, 140, 190, 0.08);
             color: #a9a9a9;
         }
-        #window-3d .window-controls button.w3d-close:hover, #window-about .window-controls button.w3d-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
-        #window-3d .w3d-close svg, #window-about .w3d-close svg { width: 45%; height: 45%; }
+        #window-3d .window-controls button.w3d-close:hover, #window-about .window-controls button.w3d-close:hover, #window-visuals .window-controls button.w3d-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        #window-3d .w3d-close svg, #window-about .w3d-close svg, #window-visuals .w3d-close svg { width: 45%; height: 45%; }
 
         #window-about .window-header {
             background: #2a2a2a;
@@ -209,6 +209,142 @@
             color: #dcdcdc;
         }
 
+        /* ================= VISUALS + WINDOW (browser style) ================= */
+        #window-visuals .window-header {
+            background: #1c1c1c;
+            height: 3.7cqw;
+            min-height: 34px;
+            padding: 0.7cqw 0.9cqw 0 0.9cqw;
+            align-items: flex-end;
+            border-bottom: none;
+            gap: 1cqw;
+            flex-shrink: 0;
+        }
+        #window-visuals .window-controls { align-self: center; }
+
+        .v-tabs {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.25cqw;
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+        .v-tab {
+            flex: 0 1 16cqw;
+            min-width: 6cqw;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            padding: 0 1.2cqw;
+            font-family: inherit;
+            font-size: 1.45cqw;
+            color: #8f8f8f;
+            background: transparent;
+            border: 0;
+            border-radius: 0.9cqw 0.9cqw 0 0;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .v-tab span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .v-tab:hover { background: rgba(255, 255, 255, 0.06); color: #ddd; }
+        .v-tab.active { background: #2a2a2a; color: #fff; }
+
+        .v-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.6cqw;
+            height: 4cqw;
+            min-height: 38px;
+            padding: 0 1.2cqw;
+            background: #2a2a2a;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+            flex-shrink: 0;
+        }
+        .v-nav {
+            width: 2.3cqw;
+            height: 2.3cqw;
+            min-width: 22px;
+            min-height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: #a9a9a9;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .v-nav:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .v-nav svg { width: 55%; height: 55%; }
+
+        .v-address {
+            flex: 1;
+            min-width: 0;
+            height: 2.6cqw;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 0.8cqw;
+            padding: 0 1.3cqw;
+            border-radius: 999px;
+            background: #161616;
+            color: #e6e6e6;
+            font-size: 1.45cqw;
+        }
+        .v-address svg { width: 1.5cqw; height: 1.5cqw; min-width: 12px; min-height: 12px; color: #8d8d8d; flex-shrink: 0; }
+        .v-address span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .v-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 4.5cqw 0 6cqw;
+        }
+        .v-col {
+            container-type: inline-size;
+            width: 74.5cqw;
+            margin: 0 auto;
+        }
+        .v-title {
+            margin: 0 0 2.2cqw;
+            font-size: 8.09cqw;
+            line-height: 1;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            color: #fff;
+        }
+        .v-write {
+            margin: 0 0 4.35cqw;
+            max-width: 43.5cqw;
+            font-size: 1.71cqw;
+            line-height: 1.31;
+            color: #dcdcdc;
+            white-space: pre-line;
+        }
+        .v-media {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 2.64cqw;
+            row-gap: 1.48cqw;
+        }
+        .v-item {
+            aspect-ratio: 626 / 393;
+            background: #fff;
+            overflow: hidden;
+        }
+        .v-item img, .v-item video, .v-item iframe {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 0;
+        }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
@@ -291,6 +427,39 @@
         </div>
     </div>
 
+    <!-- VISUALS + WINDOW -->
+    <div id="window-visuals" class="os-window hidden z-30">
+        <div class="window-header">
+            <div class="v-tabs" id="v-tabs"></div>
+            <div class="window-controls flex">
+                <button class="w3d-close" onclick="closeWindow('window-visuals')" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="v-toolbar">
+            <button class="v-nav" onclick="stepVisuals(-1)" aria-label="Previous tab">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M15 5L8 12L15 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="v-nav" onclick="stepVisuals(1)" aria-label="Next tab">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M9 5L16 12L9 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="v-address">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.4"/><path d="M16 16L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                <span id="v-act">Act Name</span>
+            </div>
+        </div>
+
+        <div class="v-scroll" id="v-scroll">
+            <div class="v-col">
+                <h2 id="v-title" class="v-title">Project</h2>
+                <p id="v-write" class="v-write"></p>
+                <div id="v-media" class="v-media"></div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // --- PROJECTS DATA ---
         const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin. Sed feugiat mauris vel augue varius, ac egestas dolor commodo. orci, id blandit nibh blandit eu. Aenean pretium posuere fringilla. Vestibulum finibus nulla ut massa facilisis, non sagittis arcu congue. Etiam eu felis dictum, rutrum est nec, finibus.";
@@ -363,14 +532,17 @@
         }
 
         // Keep long project names on one line inside the left column
-        function fitTitle() {
-            const t = document.getElementById('detail-title');
+        function fitEl(t) {
             if (!t || t.offsetParent === null) return;
             t.style.fontSize = '';
             if (t.scrollWidth > t.clientWidth) {
                 const base = parseFloat(getComputedStyle(t).fontSize);
                 t.style.fontSize = (base * t.clientWidth / t.scrollWidth) + 'px';
             }
+        }
+        function fitTitle() {
+            fitEl(document.getElementById('detail-title'));
+            fitEl(document.getElementById('v-title'));
         }
 
         // --- WINDOW MANAGEMENT ---
@@ -388,6 +560,7 @@
                 win.classList.remove('hidden');
                 bringToFront(winId);
                 if (winId === 'window-3d') requestAnimationFrame(renderCarousel);
+                if (winId === 'window-visuals') renderVisuals();
             } else {
                 bringToFront(winId);
             }
@@ -395,6 +568,8 @@
 
         function closeWindow(winId) {
             document.getElementById(winId).classList.add('hidden');
+            // Clear media so videos stop playing while the window is closed
+            if (winId === 'window-visuals') document.getElementById('v-media').innerHTML = '';
         }
 
         // Generic window dragging: pointer capture keeps the window locked to the cursor
@@ -405,7 +580,7 @@
             let win = null, offX = 0, offY = 0;
 
             header.addEventListener('pointerdown', (e) => {
-                if (e.target.closest('.window-controls')) return;
+                if (e.target.closest('.window-controls, .v-tab')) return;
                 win = header.closest('.os-window');
                 bringToFront(win.id);
                 const rect = win.getBoundingClientRect();
@@ -437,6 +612,82 @@
         });
 
         // Init
+        // --- VISUALS + (browser-style window) ---
+        const blankMedia = ['', '', '', ''];
+        let visuals = [
+            { tab: 'Project One',   act: 'Act Name', title: 'Project One',   desc: 'Short writeup about this project goes here.', media: blankMedia },
+            { tab: 'Project Two',   act: 'Act Name', title: 'Project Two',   desc: 'Short writeup about this project goes here.', media: blankMedia },
+            { tab: 'Project Three', act: 'Act Name', title: 'Project Three', desc: 'Short writeup about this project goes here.', media: blankMedia }
+        ];
+        let visualsIndex = 0;
+
+        function mediaElement(src) {
+            const box = document.createElement('div');
+            box.className = 'v-item';
+            if (!src) return box;
+            const yt = src.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/i);
+            const vm = src.match(/vimeo\.com\/(\d+)/i);
+            if (yt || vm) {
+                const f = document.createElement('iframe');
+                f.src = yt ? `https://www.youtube.com/embed/${yt[1]}` : `https://player.vimeo.com/video/${vm[1]}`;
+                f.allow = 'fullscreen; picture-in-picture; autoplay';
+                f.allowFullscreen = true;
+                f.loading = 'lazy';
+                box.appendChild(f);
+            } else if (/\.(mp4|webm|mov)(\?.*)?$/i.test(src)) {
+                const v = document.createElement('video');
+                v.src = src;
+                v.controls = true;
+                v.muted = true;
+                v.loop = true;
+                v.playsInline = true;
+                v.preload = 'metadata';
+                box.appendChild(v);
+            } else {
+                const img = document.createElement('img');
+                img.src = src;
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.alt = '';
+                box.appendChild(img);
+            }
+            return box;
+        }
+
+        function renderVisuals() {
+            const v = visuals[visualsIndex];
+            if (!v) return;
+
+            const tabs = document.getElementById('v-tabs');
+            tabs.innerHTML = '';
+            visuals.forEach((item, i) => {
+                const b = document.createElement('button');
+                b.className = 'v-tab' + (i === visualsIndex ? ' active' : '');
+                b.title = item.tab;
+                const label = document.createElement('span');
+                label.textContent = item.tab;
+                b.appendChild(label);
+                b.onclick = () => { visualsIndex = i; renderVisuals(); };
+                tabs.appendChild(b);
+            });
+
+            document.getElementById('v-act').textContent = v.act;
+            document.getElementById('v-title').textContent = v.title;
+            document.getElementById('v-write').textContent = v.desc;
+
+            const grid = document.getElementById('v-media');
+            grid.innerHTML = '';
+            (v.media.length ? v.media : blankMedia).forEach(src => grid.appendChild(mediaElement(src)));
+
+            document.getElementById('v-scroll').scrollTop = 0;
+            fitEl(document.getElementById('v-title'));
+        }
+
+        function stepVisuals(dir) {
+            visualsIndex = (visualsIndex + dir + visuals.length) % visuals.length;
+            renderVisuals();
+        }
+
         // --- CONTENT LOADED FROM TEXT FILES (content/ folder) ---
         // Built-in text above is the fallback if a file can't be loaded.
         async function fetchText(path) {
@@ -490,6 +741,26 @@
                     initCarousel();
                 }
             } catch (e) { console.warn('Project content not loaded:', e.message); }
+
+            try {
+                const files = (await fetchText('content/visuals.txt'))
+                    .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+                const loaded = await Promise.all(files.map(async (f) => {
+                    const { meta, body } = parseEntry(await fetchText('content/visuals/' + f));
+                    const media = Object.keys(meta)
+                        .filter(k => /^media\d+$/.test(k))
+                        .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)))
+                        .map(k => meta[k]);
+                    const name = meta.title || meta.tab || f.replace(/\.txt$/, '');
+                    return { tab: meta.tab || name, act: meta.act || '', title: name, desc: body, media };
+                }));
+                if (loaded.length) {
+                    visuals = loaded;
+                    visualsIndex = 0;
+                    const w = document.getElementById('window-visuals');
+                    if (!w.classList.contains('hidden')) renderVisuals();
+                }
+            } catch (e) { console.warn('Visuals content not loaded:', e.message); }
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -498,7 +769,9 @@
             loadContent();
         });
 
-        new ResizeObserver(fitTitle).observe(document.getElementById('window-3d'));
+        const fitObserver = new ResizeObserver(fitTitle);
+        fitObserver.observe(document.getElementById('window-3d'));
+        fitObserver.observe(document.getElementById('window-visuals'));
     </script>
 </body>
 </html>

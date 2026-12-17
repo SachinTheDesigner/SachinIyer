@@ -1,0 +1,5 @@
+# One file name per line, in tab order (left to right).
+# Files live in content/visuals/
+project-one.txt
+project-two.txt
+project-three.txt
