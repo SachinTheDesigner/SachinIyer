@@ -3,7 +3,17 @@
 # settings: optional path to a settings.json saved from SuperSplat Studio
 # fit: object (frames a single subject from outside) or environment (frames a space from inside)
 # opacity: 0 to 1, how strongly the splat shows behind the windows
+#
+# Camera (optional). Leave these three lines empty to frame the whole splat automatically.
+# camera: where the camera sits, as three numbers x y z
+# target: the point the camera looks at, as three numbers x y z
+# fov: field of view in degrees (smaller zooms in, larger shows more)
+# To pick the view by eye: open your site with ?camera-tool on the end of the address,
+# drag the splat to the view you want, click Copy camera, and paste the three lines below.
 splat: Flowers.sog
 settings:
 fit: object
 opacity: 1
+camera:
+target:
+fov:

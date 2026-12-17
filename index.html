@@ -767,6 +767,42 @@
             });
         }
 
+        // Setup helper, only shown when the address ends in ?camera-tool
+        // Drag the splat to the view you want, click "Copy camera", then paste the lines into background.txt
+        function addCameraTool(viewer) {
+            const bar = document.createElement('div');
+            bar.style.cssText = 'position:fixed;top:12px;left:12px;z-index:99999;display:flex;gap:8px;font:600 13px Inter,sans-serif;';
+            const mk = (label) => {
+                const b = document.createElement('button');
+                b.textContent = label;
+                b.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#2a2a2a;color:#fff;cursor:pointer;';
+                return b;
+            };
+            const hide = mk('Hide windows'), copy = mk('Copy camera');
+            let hidden = false;
+            hide.onclick = () => {
+                hidden = !hidden;
+                document.querySelectorAll('.os-window').forEach(w => { w.style.visibility = hidden ? 'hidden' : ''; });
+                const dock = document.querySelector('.bottom-10'); if (dock) dock.style.visibility = hidden ? 'hidden' : '';
+                hide.textContent = hidden ? 'Show windows' : 'Hide windows';
+            };
+            copy.onclick = async () => {
+                const cam = viewer.app.root.findComponents('camera')[0];
+                const e = cam.entity, pos = e.getPosition(), fwd = e.forward;
+                const d = Math.max(0.5, Math.hypot(pos.x, pos.y, pos.z));
+                const r = (n) => Math.round(n * 1000) / 1000;
+                const text = 'camera: ' + [pos.x, pos.y, pos.z].map(r).join(' ') + '\n' +
+                             'target: ' + [pos.x + fwd.x * d, pos.y + fwd.y * d, pos.z + fwd.z * d].map(r).join(' ') + '\n' +
+                             'fov: ' + r(cam.fov);
+                console.log(text);
+                try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
+                catch (err) { copy.textContent = 'See console (F12)'; }
+                setTimeout(() => { copy.textContent = 'Copy camera'; }, 1800);
+            };
+            bar.append(hide, copy);
+            document.body.appendChild(bar);
+        }
+
         async function loadBackground() {
             let cfg;
             try {
@@ -781,22 +817,42 @@
                 ]);
                 const { createViewer, defaultSettings } = window.SplatViewer;
                 const box = document.getElementById('splat-viewer');
+
+                // Camera: three numbers for the position, three for the look-at point, plus the field of view.
+                // Written in background.txt as "camera:", "target:" and "fov:". Without them the whole splat is framed.
+                const nums = (str) => (str || '').split(/[\s,]+/).filter(Boolean).map(Number);
+                const camPos = nums(cfg.camera), camTarget = nums(cfg.target);
+                const hasCamera = camPos.length === 3 && camTarget.length === 3 && [...camPos, ...camTarget].every(Number.isFinite);
+
+                let settings = cfg.settings
+                    ? await (await fetch(cfg.settings)).json()
+                    : defaultSettings(cfg.fit === 'environment' ? 'environment' : 'object');
+                if (hasCamera) {
+                    const fov = Number(cfg.fov) || (settings.cameras && settings.cameras[0] && settings.cameras[0].initial.fov) || 60;
+                    settings = { ...settings, cameras: [{ initial: { position: camPos, target: camTarget, fov } }] };
+                } else if (cfg.camera || cfg.target) {
+                    console.warn('Camera not applied: "camera" and "target" each need three numbers, like: camera: 1.5 0.2 -2');
+                }
+
                 const viewer = await createViewer({
                     container: box,
                     contentUrl: cfg.splat,
-                    settings: cfg.settings || defaultSettings(cfg.fit === 'environment' ? 'environment' : 'object'),
+                    settings,
                     // The single-script build can't work these paths out itself, so give them explicitly
                     zstdDecoderUrl: new URL('lib/zstd-decoder.wasm', location.href).href,
                     gsafDecoderUrl: new URL('lib/gsaf-decoder.wasm', location.href).href,
                     ui: false
                 });
-                // Frame the whole splat in view, then fade it in
+                // Use the chosen camera, or frame the whole splat, then fade it in
                 const show = () => {
-                    try { viewer.frameScene(); } catch (e) { console.warn('frameScene failed:', e.message); }
+                    if (!hasCamera) {
+                        try { viewer.frameScene(); } catch (e) { console.warn('frameScene failed:', e.message); }
+                    }
                     box.style.opacity = cfg.opacity || '1';
                 };
                 if (viewer.state.loaded) show(); else viewer.events.on('loaded:changed', (v) => { if (v) show(); });
                 window.backgroundViewer = viewer;
+                if (/[?&]camera-tool\b/.test(location.search)) addCameraTool(viewer);
             } catch (e) { console.warn('Background splat not loaded:', e.message); }
         }
 
