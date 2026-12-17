@@ -14,6 +14,6 @@ splat: Flowers.sog
 settings:
 fit: object
 opacity: 1
-camera:
-target:
-fov:
+camera: -1.779 0.576 -2.183
+target: 0.173 -1.508 -1.852
+fov: 85
