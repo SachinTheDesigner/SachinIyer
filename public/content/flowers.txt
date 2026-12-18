@@ -1,0 +1,15 @@
+# Flowers that show a tracking box when hovered.
+# One per line:  Name | Latin name | x y z | radius
+# x y z is a point in the splat and radius is how far from it still counts as that flower.
+# To measure these, open your site with ?flower-tool on the end of the address,
+# click a flower, choose its name, set the size, press Add, then Copy list and paste the lines below.
+Cannonball Tree | Couroupita guianensis | -0.726 -0.678 -3 | 0.352
+Cannonball Tree | Couroupita guianensis | -0.574 -0.456 -0.98 | 0.336
+Hibiscus × archeri | | -0.906 -0.882 -2.066 | 0.265
+Hibiscus × archeri | | 0.077 -0.406 -1.831 | 0.195
+Jungle Flame | Ixora coccinea | -0.54 -0.611 -2.364 | 0.332
+Jungle Flame | Ixora coccinea | -0.623 -0.651 -1.632 | 0.341
+Jungle Flame | Ixora coccinea | -0.923 -0.725 -1.087 | 0.244
+Jungle Flame | Ixora coccinea | 0.246 -0.634 -2.793 | 0.313
+Jungle Flame | Ixora coccinea | 0.277 -0.38 -2.279 | 0.208
+Jungle Flame | Ixora coccinea | 0.09 -0.466 -1.354 | 0.294
