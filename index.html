@@ -803,6 +803,67 @@
             document.body.appendChild(bar);
         }
 
+        // Setup helper, only shown when the address ends in ?fx-tool
+        // Move the sliders to see the vignette and fringing live, then click "Copy values" and paste into background.txt
+        function addFxTool(viewer, start) {
+            const cf = window.__cameraFrame;
+            if (!cf) { console.warn('fx-tool: post effects not ready'); return; }
+            const panel = document.createElement('div');
+            panel.style.cssText = 'position:fixed;top:12px;right:12px;z-index:99999;width:250px;padding:12px;border-radius:12px;background:rgba(20,20,20,.92);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 12px Inter,sans-serif;';
+            const rows = [
+                ['vignette intensity', 'vi', 0, 1, 0.01, start.vignette[0]],
+                ['vignette inner', 'vin', 0, 3, 0.01, start.vignette[1]],
+                ['vignette outer', 'vo', 0, 3, 0.01, start.vignette[2]],
+                ['vignette curvature', 'vc', 0.01, 10, 0.01, start.vignette[3]],
+                ['fringing intensity', 'fi', 0, 100, 1, start.fringing]
+            ];
+            const val = {};
+            const apply = () => {
+                cf.vignette.intensity = val.vi; cf.vignette.inner = val.vin; cf.vignette.outer = val.vo; cf.vignette.curvature = val.vc;
+                cf.fringing.intensity = val.fi;
+                cf.update(); viewer.app.renderNextFrame = true;
+            };
+            rows.forEach(([label, key, min, max, step, init]) => {
+                val[key] = init;
+                const row = document.createElement('label');
+                row.style.cssText = 'display:block;margin:0 0 10px;';
+                const top = document.createElement('div');
+                top.style.cssText = 'display:flex;justify-content:space-between;margin-bottom:4px;';
+                const name = document.createElement('span'); name.textContent = label;
+                const num = document.createElement('span'); num.textContent = init;
+                top.append(name, num);
+                const input = document.createElement('input');
+                input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = init;
+                input.style.cssText = 'width:100%;';
+                input.oninput = () => { val[key] = Number(input.value); num.textContent = input.value; apply(); };
+                row.append(top, input); panel.appendChild(row);
+            });
+            const mk = (label) => {
+                const b = document.createElement('button');
+                b.textContent = label;
+                b.style.cssText = 'padding:8px 12px;margin-right:8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#2a2a2a;color:#fff;cursor:pointer;font:600 12px Inter,sans-serif;';
+                return b;
+            };
+            const hide = mk('Hide windows'), copy = mk('Copy values');
+            let hidden = false;
+            hide.onclick = () => {
+                hidden = !hidden;
+                document.querySelectorAll('.os-window').forEach(w => { w.style.visibility = hidden ? 'hidden' : ''; });
+                const dock = document.querySelector('.bottom-10'); if (dock) dock.style.visibility = hidden ? 'hidden' : '';
+                hide.textContent = hidden ? 'Show windows' : 'Hide windows';
+            };
+            copy.onclick = async () => {
+                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi;
+                console.log(text);
+                try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
+                catch (err) { copy.textContent = 'See console (F12)'; }
+                setTimeout(() => { copy.textContent = 'Copy values'; }, 1800);
+            };
+            panel.append(hide, copy);
+            document.body.appendChild(panel);
+            apply();
+        }
+
         async function loadBackground() {
             let cfg;
             try {
@@ -838,6 +899,20 @@
                     settings = { ...settings, cameras: [{ initial: { position: camPos, target: camTarget, fov } }] };
                 } else if (cfg.camera || cfg.target) {
                     console.warn('Camera not applied: "camera" and "target" each need three numbers, like: camera: 1.5 0.2 -2');
+                }
+
+                // Vignette (dark edges) and fringing (colour split at the edges), written in background.txt as
+                // "vignette: intensity inner outer curvature" and "fringing: intensity".
+                const fxTool = /[?&]fx-tool\b/.test(location.search);
+                const vig = nums(cfg.vignette), fri = nums(cfg.fringing);
+                const startVig = vig.length === 4 && vig.every(Number.isFinite) ? vig : [0, 0.3, 0.75, 1];
+                const startFri = fri.length === 1 && Number.isFinite(fri[0]) ? fri[0] : 0;
+                if (fxTool || startVig[0] > 0 || startFri > 0) {
+                    // the tool needs the effects switched on from the start, so give them a tiny value to begin with
+                    const on = (n) => Math.max(n, 0.0001);
+                    settings = { ...settings, postEffectSettings: { ...settings.postEffectSettings,
+                        vignette: { enabled: true, intensity: on(startVig[0]), inner: startVig[1], outer: startVig[2], curvature: startVig[3] },
+                        fringing: { enabled: true, intensity: on(startFri) } } };
                 }
 
                 const viewer = await createViewer({
@@ -887,6 +962,10 @@
                 if (viewer.state.loaded) show(); else viewer.events.on('loaded:changed', (v) => { if (v) show(); });
                 window.backgroundViewer = viewer;
                 if (/[?&]camera-tool\b/.test(location.search)) addCameraTool(viewer);
+                if (fxTool) {
+                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri });
+                    if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
+                }
             } catch (e) { console.warn('Background splat not loaded:', e.message); }
         }
 
