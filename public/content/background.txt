@@ -4,6 +4,8 @@
 # fringing: intensity (0 to 100), a colour split towards the edges, like a lens
 # To try values live: open your site with ?fx-tool on the end of the address, move the sliders,
 # click Copy values, and paste the two lines below.
+# portrait-distance: how far back the camera sits on a phone held upright, as a multiple of the normal distance.
+# Smaller fills the screen more but crops the sides; larger shows more of the bouquet. Around 1 to 2 works.
 splat: path to your splat file (.sog recommended, .ply works), relative to index.html
 # settings: optional path to a settings.json saved from SuperSplat Studio
 # fit: object (frames a single subject from outside) or environment (frames a space from inside)
@@ -34,3 +36,4 @@ zoom: 1 1
 pan: 0
 vignette: 0.47 0.21 1.05 1
 fringing: 19
+portrait-distance: 1.25

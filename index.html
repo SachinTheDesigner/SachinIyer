@@ -1219,9 +1219,10 @@
                 const camPos = nums(cfg.camera), camTarget = nums(cfg.target);
                 const hasCamera = camPos.length === 3 && camTarget.length === 3 && [...camPos, ...camTarget].every(Number.isFinite);
 
-                // On a tall, narrow screen the same field of view crops the bouquet, so pull the camera back along its line of sight.
+                // On a tall, narrow screen the camera sits further back than on a wide one. "portrait-distance" in background.txt
+                // says how far back, as a multiple of the normal distance: smaller fills the screen more (and crops the sides), larger shows more.
                 if (hasCamera && innerHeight > innerWidth) {
-                    const k = Math.min(2.4, 0.8 * innerHeight / innerWidth);
+                    const k = Number.isFinite(Number(cfg['portrait-distance'])) && cfg['portrait-distance'] !== '' ? Number(cfg['portrait-distance']) : 1.25;
                     for (let i = 0; i < 3; i++) camPos[i] = camTarget[i] + (camPos[i] - camTarget[i]) * k;
                 }
                 // Phones and tablets: reload when turned sideways so the framing is worked out again
