@@ -1085,6 +1085,10 @@
             };
         }
 
+        // The viewer files are cached by the browser for a day. Change this number whenever lib/splat-viewer.js changes,
+        // so visitors fetch the new copy straight away.
+        const LIB_VERSION = '3';
+
         async function loadBackground() {
             let cfg;
             try {
@@ -1100,8 +1104,8 @@
 
             try {
                 await Promise.all([
-                    loadAsset('link', { rel: 'stylesheet', href: 'lib/splat-viewer.css' }),
-                    loadAsset('script', { src: 'lib/splat-viewer.js' })
+                    loadAsset('link', { rel: 'stylesheet', href: 'lib/splat-viewer.css?v=' + LIB_VERSION }),
+                    loadAsset('script', { src: 'lib/splat-viewer.js?v=' + LIB_VERSION })
                 ]);
                 const { createViewer, defaultSettings } = window.SplatViewer;
                 const box = document.getElementById('splat-viewer');
