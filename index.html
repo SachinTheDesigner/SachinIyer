@@ -869,11 +869,25 @@
         // The flowers are listed in content/flowers.txt as "Name | Latin name | x y z | radius" (a point in the splat and a size).
         // Open the site with ?flower-tool to click flowers and measure those numbers.
         function parseFlowers(raw) {
+            const nums = (t) => (t || '').split(/[\s,]+/).filter(Boolean).map(Number);
             return raw.replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => {
-                const [name, latin, pos, rad] = l.split('|').map(x => x.trim());
-                const c = (pos || '').split(/[\s,]+/).map(Number);
-                return { name, latin: latin || '', c, r: Number(rad) };
-            }).filter(f => f.name && f.c.length === 3 && f.c.every(Number.isFinite) && f.r > 0);
+                const [name, latin, pos, size, hull] = l.split('|').map(x => x.trim());
+                const c = nums(pos), sz = nums(size), hl = nums(hull);
+                return {
+                    name, latin: latin || '', c,
+                    r: sz.length === 1 ? sz[0] : 0,                 // one number: a sphere of that radius
+                    h: sz.length === 3 ? sz : null,                 // three numbers: a box, half its size along x y z
+                    hull: hl.length >= 9 && hl.length % 3 === 0 && hl.every(Number.isFinite) ? hl : null // outline points, for a snug box
+                };
+            }).filter(f => f.name && f.c.length === 3 && f.c.every(Number.isFinite) && (f.r > 0 || (f.h && f.h.every(Number.isFinite))));
+        }
+
+        // How a flower is written back to flowers.txt
+        function flowerLine(f) {
+            const r3 = (n) => Math.round(n * 1000) / 1000;
+            const parts = [f.name, f.latin, f.c.map(r3).join(' '), f.h ? f.h.map(r3).join(' ') : r3(f.r)];
+            if (f.hull) parts.push(f.hull.map(r3).join(' '));
+            return parts.join(' | ');
         }
 
         function startFlowers(viewer, flowers, toolMode) {
@@ -904,19 +918,35 @@
             const $ = (id) => root.querySelector('#' + id);
             const el = { box: $('fl-box'), cross: $('fl-cross'), tag: $('fl-tag'), name: $('fl-name'), latin: $('fl-latin'), line: $('fl-line') };
 
-            // Project a flower's centre and size onto the screen with the live camera
+            // Project a flower onto the screen with the live camera, so the box follows any camera rotation.
+            // With outline points it is the rectangle around all of them; otherwise it comes from the box corners or the sphere.
             const project = (f) => {
                 const cc = cam(), rect = box.getBoundingClientRect();
-                const p0 = cc.worldToScreen(new Vec3(f.c[0], f.c[1], f.c[2]));
-                const right = cc.entity.right;
-                const p1 = cc.worldToScreen(new Vec3(f.c[0] + right.x * f.r, f.c[1] + right.y * f.r, f.c[2] + right.z * f.r));
-                const rad = Math.max(24, Math.hypot(p1.x - p0.x, p1.y - p0.y));
-                return { x: rect.left + p0.x, y: rect.top + p0.y, r: rad };
+                let pts = f.hull;
+                if (!pts && f.h) {
+                    pts = [];
+                    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(f.c[0] + sx * f.h[0], f.c[1] + sy * f.h[1], f.c[2] + sz * f.h[2]);
+                }
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                if (pts) {
+                    for (let i = 0; i < pts.length; i += 3) {
+                        const p = cc.worldToScreen(new Vec3(pts[i], pts[i + 1], pts[i + 2]));
+                        x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+                    }
+                } else {
+                    const p0 = cc.worldToScreen(new Vec3(f.c[0], f.c[1], f.c[2]));
+                    const right = cc.entity.right;
+                    const p1 = cc.worldToScreen(new Vec3(f.c[0] + right.x * f.r, f.c[1] + right.y * f.r, f.c[2] + right.z * f.r));
+                    const rad = Math.max(12, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+                    x0 = p0.x - rad; x1 = p0.x + rad; y0 = p0.y - rad; y1 = p0.y + rad;
+                }
+                const pad = 6;
+                return { x0: rect.left + x0 - pad, y0: rect.top + y0 - pad, x1: rect.left + x1 + pad, y1: rect.top + y1 + pad };
             };
 
             // Smoothed values that chase their targets each frame, which is what gives the "tracked" feel
-            const cur = { x: 0, y: 0, r: 40, cx: 0, cy: 0 };
-            const tgt = { x: 0, y: 0, r: 40, cx: 0, cy: 0 };
+            const cur = { x0: 0, y0: 0, x1: 0, y1: 0, cx: 0, cy: 0 };
+            const tgt = { x0: 0, y0: 0, x1: 0, y1: 0, cx: 0, cy: 0 };
             let active = null, running = false, seen = false;
             const mouse = { x: -1, y: -1, moved: false, over: false };
             const lerp = (a, b, k) => a + (b - a) * k;
@@ -924,14 +954,13 @@
             const frame = () => {
                 if (active) {
                     const q = project(active);
-                    tgt.x = q.x; tgt.y = q.y; tgt.r = q.r; tgt.cx = mouse.x; tgt.cy = mouse.y;
+                    tgt.x0 = q.x0; tgt.y0 = q.y0; tgt.x1 = q.x1; tgt.y1 = q.y1; tgt.cx = mouse.x; tgt.cy = mouse.y;
                     if (!seen) { Object.assign(cur, tgt); seen = true; }
-                    const k = reduce ? 1 : 0.28;
-                    cur.x = lerp(cur.x, tgt.x, k); cur.y = lerp(cur.y, tgt.y, k); cur.r = lerp(cur.r, tgt.r, k);
+                    const k = reduce ? 1 : 0.5;
+                    cur.x0 = lerp(cur.x0, tgt.x0, k); cur.y0 = lerp(cur.y0, tgt.y0, k); cur.x1 = lerp(cur.x1, tgt.x1, k); cur.y1 = lerp(cur.y1, tgt.y1, k);
                     cur.cx = lerp(cur.cx, tgt.cx, reduce ? 1 : 0.4); cur.cy = lerp(cur.cy, tgt.cy, reduce ? 1 : 0.4);
-                    const s = cur.r * 2;
-                    el.box.style.width = s + 'px'; el.box.style.height = s + 'px';
-                    el.box.style.transform = 'translate(' + (cur.x - cur.r) + 'px,' + (cur.y - cur.r) + 'px)';
+                    el.box.style.width = (cur.x1 - cur.x0) + 'px'; el.box.style.height = (cur.y1 - cur.y0) + 'px';
+                    el.box.style.transform = 'translate(' + cur.x0 + 'px,' + cur.y0 + 'px)';
                     el.cross.style.transform = 'translate(' + (cur.cx - 7) + 'px,' + (cur.cy - 7) + 'px)';
                     // keep the label on screen, to the lower right of the cursor
                     const tw = el.tag.offsetWidth, th = el.tag.offsetHeight;
@@ -965,8 +994,11 @@
                     if (r && r.position) {
                         const p = r.position;
                         flowers.forEach(f => {
-                            const d = Math.hypot(p.x - f.c[0], p.y - f.c[1], p.z - f.c[2]) / f.r;
-                            if (d <= 1 && d < bd) { bd = d; best = f; }
+                            // 1 means on the flower's edge; a little over 1 still counts so the edges are forgiving
+                            const d = f.h
+                                ? Math.max(Math.abs(p.x - f.c[0]) / f.h[0], Math.abs(p.y - f.c[1]) / f.h[1], Math.abs(p.z - f.c[2]) / f.h[2])
+                                : Math.hypot(p.x - f.c[0], p.y - f.c[1], p.z - f.c[2]) / f.r;
+                            if (d <= 1.05 && d < bd) { bd = d; best = f; }
                         });
                     }
                     if (best !== active) show(best);
@@ -1023,9 +1055,9 @@
                 const parts = [];
                 const circle = (f, bright, label) => {
                     const s = api.project(f);
-                    parts.push('<div style="position:absolute;left:' + (s.x - s.r) + 'px;top:' + (s.y - s.r) + 'px;width:' + (2 * s.r) + 'px;height:' + (2 * s.r) +
-                        'px;border:1px ' + (bright ? 'solid #ffe14d' : 'dashed rgba(255,255,255,.45)') + ';border-radius:50%;"></div>' +
-                        '<div style="position:absolute;left:' + (s.x - s.r) + 'px;top:' + (s.y + s.r + 3) + 'px;opacity:' + (bright ? 1 : .6) + '">' + label + '</div>');
+                    parts.push('<div style="position:absolute;left:' + s.x0 + 'px;top:' + s.y0 + 'px;width:' + (s.x1 - s.x0) + 'px;height:' + (s.y1 - s.y0) +
+                        'px;border:1px ' + (bright ? 'solid #ffe14d' : 'dashed rgba(255,255,255,.45)') + ';' + (f.h || f.hull ? '' : 'border-radius:50%;') + '"></div>' +
+                        '<div style="position:absolute;left:' + s.x0 + 'px;top:' + (s.y1 + 3) + 'px;opacity:' + (bright ? 1 : .6) + '">' + label + '</div>');
                 };
                 flowers.forEach(f => circle(f, false, f.name));
                 if (pending) circle(pending, true, 'new: ' + pending.name);
@@ -1039,7 +1071,7 @@
                 flowers.forEach((f, i) => {
                     const r = document.createElement('div');
                     r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.06)';
-                    const t = document.createElement('span'); t.textContent = f.name + '  r ' + f.r; t.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+                    const t = document.createElement('span'); t.textContent = f.name + (f.h ? '  (fitted)' : '  r ' + f.r); t.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
                     const x = btn('\u00d7'); x.style.padding = '2px 8px';
                     x.onclick = () => { flowers.splice(i, 1); renderList(); };
                     r.append(t, x); list.appendChild(r);
@@ -1077,7 +1109,7 @@
                 hide.textContent = hidden ? 'Show windows' : 'Hide windows';
             };
             copy.onclick = async () => {
-                const text = flowers.map(f => [f.name, f.latin, f.c.map(n => Math.round(n * 1000) / 1000).join(' '), f.r].join(' | ')).join('\n');
+                const text = flowers.map(flowerLine).join('\n');
                 console.log(text);
                 try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
                 catch (err) { copy.textContent = 'See console (F12)'; }
