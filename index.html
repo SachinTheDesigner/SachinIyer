@@ -1186,7 +1186,12 @@
                 {
                     const flowerTool = /[?&]flower-tool\b/.test(location.search);
                     const flowersP = fetchText('content/flowers.txt').then(parseFlowers).catch(() => []);
-                    const go = async () => startFlowers(viewer, await flowersP, flowerTool);
+                    // The viewer sets up its picking a moment after the splat reports loaded, so wait for it
+                    const go = async () => {
+                        const list = await flowersP;
+                        for (let i = 0; i < 300 && !window.__picker; i++) await new Promise(r => setTimeout(r, 100));
+                        startFlowers(viewer, list, flowerTool);
+                    };
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
                 if (fxTool) {
