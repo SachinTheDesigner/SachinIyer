@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sachin Iyer - Portfolio</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&display=swap" rel="stylesheet">
@@ -12,12 +12,14 @@
             margin: 0;
             padding: 0;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
             background-color: transparent;
             color: #ffffff;
         }
 
         .os-window {
+            box-sizing: border-box;
             position: absolute;
             background: #0a0a0a;
             border-radius: 12px;
@@ -110,6 +112,11 @@
         }
         #window-about .w3d-title { font-size: 0.818vw; }
         #window-about .about-body { padding: 30px 6.72vw; text-align: left; }
+        /* Opens in the middle of the page. Once the window is dragged, its own left value takes over. */
+        #window-about {
+            width: min(800px, calc(100vw - 32px));
+            left: calc((100vw - min(800px, calc(100vw - 32px))) / 2);
+        }
         #window-about .window-controls button.w3d-close {
             width: 1.288vw;
             height: 1.288vw;
@@ -148,9 +155,9 @@
             position: absolute;
             left: 50%;
             top: 12.52cqw;
-            width: var(--s);
-            height: var(--s);
-            transform: translate(calc(-50% + var(--x)), -50%);
+            width: calc(var(--s) * var(--m, 1));
+            height: calc(var(--s) * var(--m, 1));
+            transform: translate(calc(-50% + var(--x) * var(--m, 1)), -50%);
             transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
             cursor: pointer;
             border-radius: 2px;
@@ -345,6 +352,69 @@
             border: 0;
         }
 
+
+        /* ================= MOBILE ================= */
+        /* On a phone every window becomes a near full-screen sheet and drops the desktop-scaled sizes for readable ones. */
+        @media (max-width: 820px) {
+            .dock {
+                bottom: max(14px, env(safe-area-inset-bottom)) !important;
+                padding: 12px 20px !important;
+                max-width: calc(100vw - 16px);
+                border-radius: 18px !important;
+            }
+            .dock > * + * { margin-left: 22px !important; }
+            .dock button { font-size: 15px !important; white-space: nowrap; }
+
+            #window-about, #window-3d, #window-visuals {
+                left: 8px !important;
+                right: 8px;
+                width: auto !important;
+                min-height: 0;
+            }
+            #window-3d, #window-visuals { top: 8px !important; height: calc(100dvh - 92px); }
+            #window-about { top: 12dvh !important; }
+
+            /* headers */
+            #window-3d .window-header, #window-about .window-header { height: 46px; min-height: 46px; padding: 0 10px 0 20px; }
+            #window-3d .w3d-title, #window-about .w3d-title { font-size: 15px; }
+            #window-3d .window-controls button.w3d-close,
+            #window-about .window-controls button.w3d-close,
+            #window-visuals .window-controls button.w3d-close { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
+
+            /* About Me: equal padding left and right */
+            #window-about .about-body { padding: 28px 20px; }
+            #about-name { font-size: clamp(2.6rem, 14vw, 4.2075rem) !important; }
+            #about-text { font-size: 14.5px !important; }
+
+            /* 3D Motion */
+            .w3d-scroll { padding-top: 20px; padding-bottom: 28px; }
+            .w3d-col { width: calc(100% - 32px); }
+            .w3d-carousel { height: 46cqw; }
+            .carousel-item { --m: 1.35; top: 18cqw; }
+            .w3d-grid { grid-template-columns: 1fr; row-gap: 16px; }
+            .w3d-name { margin: 22px 0 14px; font-size: 12cqw; }
+            .w3d-info { height: auto; margin-top: 0; }
+            .w3d-meta { justify-content: flex-start; gap: 36px; padding: 0; }
+            .w3d-meta .lbl { font-size: 12px; }
+            .w3d-meta .val { font-size: 15px; margin-top: 6px; }
+            .w3d-desc { margin: 16px 0 0; max-width: none; font-size: 14.5px; line-height: 1.5; }
+
+            /* Visuals + */
+            #window-visuals .window-header { height: 46px; min-height: 46px; padding: 8px 8px 0; gap: 6px; }
+            .v-tabs { overflow-x: auto; scrollbar-width: none; }
+            .v-tabs::-webkit-scrollbar { display: none; }
+            .v-tab { flex: 0 0 auto; min-width: 96px; max-width: 160px; padding: 0 14px; font-size: 12.5px; border-radius: 8px 8px 0 0; }
+            .v-toolbar { height: 48px; min-height: 48px; padding: 0 10px; gap: 6px; }
+            .v-nav { width: 34px; height: 34px; }
+            .v-address { height: 34px; min-height: 34px; padding: 0 14px; gap: 8px; font-size: 13px; }
+            .v-address svg { width: 14px; height: 14px; }
+            .v-scroll { padding: 20px 0 28px; }
+            .v-col { width: calc(100% - 32px); }
+            .v-title { font-size: 12cqw; margin-bottom: 12px; }
+            .v-write { max-width: none; font-size: 14.5px; line-height: 1.5; margin-bottom: 20px; }
+            .v-media { grid-template-columns: 1fr; row-gap: 12px; }
+        }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
@@ -355,13 +425,13 @@
 
     <div id="splat-bg" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;background:#050505;"><div id="splat-viewer" style="position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity 1.2s ease;"></div></div>
 
-    <div class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-[#2a2a2a]/80 backdrop-blur-xl rounded-[20px] px-8 py-4 flex items-center space-x-10 shadow-2xl border border-white/10 z-50">
+    <div class="dock fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-[#2a2a2a]/80 backdrop-blur-xl rounded-[20px] px-8 py-4 flex items-center space-x-10 shadow-2xl border border-white/10 z-50">
         <button onclick="toggleWindow('window-3d')" class="text-white text-[17px] font-semibold tracking-wide hover:text-gray-400 transition-colors">3D Motion</button>
         <button onclick="toggleWindow('window-visuals')" class="text-white text-[17px] font-semibold tracking-wide hover:text-gray-400 transition-colors">Visuals +</button>
         <button onclick="toggleWindow('window-about')" class="text-white text-[17px] font-semibold tracking-wide hover:text-gray-400 transition-colors">About Me</button>
     </div>
 
-    <div id="window-about" class="os-window top-[20%] left-[10%] w-[800px] z-40">
+    <div id="window-about" class="os-window top-[20%] z-40">
         <div class="window-header">
             <span class="w3d-title">About Me</span>
             <div class="window-controls flex">
@@ -372,7 +442,7 @@
         </div>
         <div class="about-body bg-[#0a0a0a] flex-1 flex flex-col justify-center">
             <h1 id="about-name" class="text-white text-[4.2075rem] font-bold tracking-[-0.04em] leading-none mb-6">Sachin Iyer</h1>
-            <p id="about-text" class="text-[#d1d1d1] text-[13.005px] leading-[1.6] max-w-2xl font-normal" style="white-space: pre-line;">Is a 3D motion designer and visual artist based in Mumbai, India. Currently working as a CG generalist at Ace Blend and creates live concert visuals on the side.</p>
+            <p id="about-text" class="text-[#d1d1d1] text-[13.005px] leading-[1.6] font-normal" style="white-space: pre-line;">Is a 3D motion designer and visual artist based in Mumbai, India. Currently working as a CG generalist at Ace Blend and creates live concert visuals on the side.</p>
         </div>
     </div>
 
@@ -574,6 +644,7 @@
 
             header.addEventListener('pointerdown', (e) => {
                 if (e.target.closest('.window-controls, .v-tab')) return;
+                if (window.matchMedia('(max-width: 820px)').matches) { bringToFront(header.closest('.os-window').id); return; } // windows stay put on phones
                 win = header.closest('.os-window');
                 bringToFront(win.id);
                 const rect = win.getBoundingClientRect();
@@ -1147,6 +1218,16 @@
                 const nums = (str) => (str || '').split(/[\s,]+/).filter(Boolean).map(Number);
                 const camPos = nums(cfg.camera), camTarget = nums(cfg.target);
                 const hasCamera = camPos.length === 3 && camTarget.length === 3 && [...camPos, ...camTarget].every(Number.isFinite);
+
+                // On a tall, narrow screen the same field of view crops the bouquet, so pull the camera back along its line of sight.
+                if (hasCamera && innerHeight > innerWidth) {
+                    const k = Math.min(2.4, 0.8 * innerHeight / innerWidth);
+                    for (let i = 0; i < 3; i++) camPos[i] = camTarget[i] + (camPos[i] - camTarget[i]) * k;
+                }
+                // Phones and tablets: reload when turned sideways so the framing is worked out again
+                if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+                    matchMedia('(orientation: portrait)').addEventListener('change', () => location.reload());
+                }
 
                 let settings = cfg.settings
                     ? await (await fetch(cfg.settings)).json()
