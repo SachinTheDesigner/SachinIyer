@@ -766,7 +766,7 @@
             const meta = {};
             parts[0].split('\n').forEach(line => {
                 if (line.trim().startsWith('#')) return;
-                const m = line.match(/^\s*([A-Za-z0-9_]+)\s*:\s*(.*?)\s*$/);
+                const m = line.match(/^\s*([A-Za-z0-9_-]+)\s*:\s*(.*?)\s*$/);
                 if (m) meta[m[1].toLowerCase()] = m[2];
             });
             return { meta, body: parts.slice(1).join('---').trim() };
