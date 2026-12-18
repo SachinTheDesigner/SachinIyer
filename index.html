@@ -810,6 +810,12 @@
             } catch (e) { console.warn('Background config not loaded:', e.message); return; }
             if (!cfg.splat) return;
 
+            // Ask the browser to start downloading the splat now, in parallel with the viewer script.
+            // The viewer then reuses that same download instead of starting its own.
+            const pre = document.createElement('link');
+            pre.rel = 'preload'; pre.as = 'fetch'; pre.crossOrigin = 'anonymous'; pre.href = cfg.splat;
+            document.head.appendChild(pre);
+
             try {
                 await Promise.all([
                     loadAsset('link', { rel: 'stylesheet', href: 'lib/splat-viewer.css' }),
