@@ -1057,7 +1057,7 @@ ${idx.map(i => `    amt = max(amt, htFld(uniform.uFld${i}, q));`).join('\n')}
             const Base = Object.getPrototypeOf(cf.vignette.constructor);   // the engine's own post effect class
             const { glsl, wgsl } = halftoneChunks();
             const device = viewer.app.graphicsDevice;
-            const flip = device.deviceType === 'webgpu' ? 1 : 1;
+            const flip = device.deviceType === 'webgpu' ? -1 : 1;   // WebGPU's screen coordinates run top to bottom
             class Halftone extends Base {
                 amount = 0; spacing = 4; angle = 45;
                 _p = new Float32Array(4); _res = new Float32Array(2);
