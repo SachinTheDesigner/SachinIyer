@@ -874,6 +874,68 @@
             document.body.appendChild(bar);
         }
 
+        // ---------- Film look ----------
+        // Made of overlays on top of the splat (and under the windows): a warm tint, a lift to the blacks, and moving grain.
+        // Saturation and contrast are applied to the splat itself.
+        const film = { els: null, patterns: null, ctx: null, last: 0, v: [0, 1.6, 0, 1, 1, 0] };
+        function applyFilm(v) {
+            film.v = v;
+            const [grain, size, warm, sat, con, fade] = v;
+            const viewer = document.getElementById('splat-viewer'), wrap = viewer.parentNode;
+            const on = grain > 0 || warm > 0 || fade > 0 || sat !== 1 || con !== 1;
+            if (!film.els) {
+                if (!on) return;
+                const mk = (tag, id, css) => {
+                    const d = document.createElement(tag); d.id = id;
+                    d.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;' + css;
+                    wrap.appendChild(d); return d;
+                };
+                film.els = {
+                    tint: mk('div', 'film-tint', 'background:rgb(255,160,70);mix-blend-mode:soft-light;'),
+                    fade: mk('div', 'film-fade', 'background:rgb(255,235,210);mix-blend-mode:screen;'),
+                    grain: mk('canvas', 'film-grain', 'width:100%;height:100%;mix-blend-mode:overlay;')
+                };
+                // a few noise tiles, picked at random every frame so the grain moves like film
+                const tiles = [];
+                for (let t = 0; t < 6; t++) {
+                    const c = document.createElement('canvas'); c.width = c.height = 256;
+                    const x = c.getContext('2d'), img = x.createImageData(256, 256), d = img.data;
+                    const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+                    for (let i = 0; i < d.length; i += 4) {
+                        const l = g();
+                        for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, 128 + (l * 0.85 + g() * 0.15) * 42));
+                        d[i + 3] = 255;
+                    }
+                    x.putImageData(img, 0, 0); tiles.push(c);
+                }
+                film.tiles = tiles; film.patterns = null;
+                const loop = (now) => {
+                    requestAnimationFrame(loop);
+                    if (now - film.last < 41) return;     // about 24 frames a second, like film
+                    film.last = now;
+                    const cv = film.els.grain, sz = Math.max(1, film.v[1]);
+                    const w = Math.ceil(innerWidth / sz), h = Math.ceil(innerHeight / sz);
+                    if (cv.width !== w || cv.height !== h || !film.patterns) {
+                        cv.width = w; cv.height = h; film.ctx = cv.getContext('2d');
+                        film.patterns = film.tiles.map(t => film.ctx.createPattern(t, 'repeat'));
+                    }
+                    if (!(film.v[0] > 0)) return;
+                    const cx = film.ctx;
+                    cx.setTransform(1, 0, 0, 1, -Math.random() * 256, -Math.random() * 256);
+                    cx.fillStyle = film.patterns[(Math.random() * 6) | 0];
+                    cx.fillRect(0, 0, w + 256, h + 256);
+                };
+                requestAnimationFrame(loop);
+            }
+            const e = film.els;
+            e.grain.style.opacity = Math.min(1, grain);
+            e.tint.style.opacity = Math.min(1, warm);
+            e.fade.style.opacity = Math.min(1, fade);
+            e.grain.style.display = grain > 0 ? '' : 'none';
+            viewer.style.filter = (sat !== 1 || con !== 1) ? 'saturate(' + sat + ') contrast(' + con + ')' : '';
+            film.last = 0;
+        }
+
         // Switches the depth of field on. The splat has to write its depth for the blur to know how far things are.
         function applyDof(viewer, d, dist) {
             const cf = window.__cameraFrame;
@@ -905,17 +967,19 @@
                 ['vignette outer', 'vo', 0, 3, 0.01, start.vignette[2]],
                 ['vignette curvature', 'vc', 0.01, 10, 0.01, start.vignette[3]],
                 ['fringing intensity', 'fi', 0, 100, 1, start.fringing],
-                ['dof focus (x distance)', 'df', 0.3, 2, 0.01, start.dof[0]],
-                ['dof sharp range', 'dr', 0.02, 1.5, 0.01, start.dof[1]],
-                ['dof blur size (0 = off)', 'db', 0, 20, 0.5, start.dof[2]],
-                ['dof blur near too (0/1)', 'dn', 0, 1, 1, start.dof[3]]
+                ['film grain', 'fg', 0, 1, 0.01, start.film[0]],
+                ['film grain size', 'fs', 1, 6, 0.1, start.film[1]],
+                ['film warmth', 'fw', 0, 1, 0.01, start.film[2]],
+                ['film saturation', 'fa', 0.5, 1.8, 0.01, start.film[3]],
+                ['film contrast', 'fc', 0.7, 1.5, 0.01, start.film[4]],
+                ['film faded blacks', 'ff', 0, 0.2, 0.005, start.film[5]]
             ];
             const val = {};
             const apply = () => {
                 cf.vignette.intensity = val.vi; cf.vignette.inner = val.vin; cf.vignette.outer = val.vo; cf.vignette.curvature = val.vc;
                 cf.fringing.intensity = val.fi;
                 cf.update(); viewer.app.renderNextFrame = true;
-                applyDof(viewer, { focus: val.df, range: val.dr, blur: val.db, near: val.dn }, start.dist);
+                applyFilm([val.fg, val.fs, val.fw, val.fa, val.fc, val.ff]);
             };
             rows.forEach(([label, key, min, max, step, init]) => {
                 val[key] = init;
@@ -947,7 +1011,7 @@
                 hide.textContent = hidden ? 'Show windows' : 'Hide windows';
             };
             copy.onclick = async () => {
-                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\ndof: ' + [val.df, val.dr, val.db, val.dn].join(' ');
+                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfilm: ' + [val.fg, val.fs, val.fw, val.fa, val.fc, val.ff].join(' ');
                 console.log(text);
                 try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
                 catch (err) { copy.textContent = 'See console (F12)'; }
@@ -1275,6 +1339,10 @@
                 const dofN = nums(cfg.dof);
                 const dofSet = dofN.length >= 3 && dofN.slice(0, 3).every(Number.isFinite);
                 const startDof = dofSet ? [dofN[0], dofN[1], dofN[2], dofN[3] ? 1 : 0] : [1.05, 0.35, 0, 1];
+                // Film look: "film: grain size warmth saturation contrast faded-blacks"
+                const filmN = nums(cfg.film);
+                const filmSet = filmN.length === 6 && filmN.every(Number.isFinite);
+                const startFilm = filmSet ? filmN : [0.45, 1.6, 0.3, 1.1, 1.05, 0.03];
                 const camDist = hasCamera ? Math.hypot(camPos[0] - camTarget[0], camPos[1] - camTarget[1], camPos[2] - camTarget[2]) : 3;
                 if (fxTool || dofTool || startVig[0] > 0 || startFri > 0 || startDof[2] > 0) {
                     // the tool needs the effects switched on from the start, so give them a tiny value to begin with
@@ -1342,12 +1410,13 @@
                     };
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
+                if (filmSet) { const goFilm = () => applyFilm(startFilm); if (viewer.state.loaded) goFilm(); else viewer.events.on('loaded:changed', (v) => { if (v) goFilm(); }); }
                 {
                     const goDof = () => applyDof(viewer, { focus: startDof[0], range: startDof[1], blur: startDof[2], near: startDof[3] }, camDist);
                     if (startDof[2] > 0) { if (viewer.state.loaded) goDof(); else viewer.events.on('loaded:changed', (v) => { if (v) goDof(); }); }
                 }
                 if (fxTool || dofTool) {
-                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, dof: startDof, dist: camDist });
+                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, film: startFilm });
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
             } catch (e) { console.warn('Background splat not loaded:', e.message); }

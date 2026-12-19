@@ -4,6 +4,7 @@
 # Edge effects (optional). Leave a line out, or use 0, for no effect.
 # vignette: four numbers: intensity (0 to 1), inner (0 to 3), outer (0 to 3), curvature (0.01 to 10)
 # fringing: intensity (0 to 100), a colour split towards the edges, like a lens
+# film: six numbers: grain (0 to 1), grain size (1 to 6), warmth (0 to 1), saturation (1 = normal), contrast (1 = normal), faded blacks (0 to 0.2). Leave the line out for no film look
 # dof: four numbers: focus, sharp range, blur size, blur near (0 or 1). Focus and range are multiples of the camera's distance to its target (1 = the target). Blur size 0 = off
 # To try values live: open your site with ?fx-tool on the end of the address, move the sliders,
 # click Copy values, and paste the two lines below.
@@ -39,4 +40,5 @@ pan: 0
 vignette: 0.47 0.21 1.05 1
 fringing: 19
 portrait-distance: 1.0
-dof: 1.05 0.35 6 1
+dof: 1.05 0.35 0 1
+film: 0.45 1.6 0.3 1.1 1.05 0.03
