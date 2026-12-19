@@ -875,17 +875,18 @@
         }
 
         // ---------- Cursor field ----------
-        // An invisible circle follows the mouse. Splats inside it keep their full size and hold still, the rest shrink
-        // a little and sway gently, like leaves in a breeze. The circle leaves a trail of recent mouse positions that
-        // fade out, so the calm dissolves slowly behind the cursor and the sway creeps back in.
-        // All of it is done by a small shader the splat renderer runs on every splat (a "work buffer modifier").
+        // An invisible circle follows the mouse. Splats inside it keep their full size, the rest shrink a little, and
+        // a faint halftone screen (see below) covers everything outside it. The circle leaves a trail of recent mouse
+        // positions that fade out, so it dissolves slowly behind the cursor.
+        // The positions are shared with the halftone through these arrays: one (x, y, strength) per point, and
+        // P = (radius, outside size, edge softness, aspect). The engine keeps a reference to each array, not a copy.
         const FIELD_N = 16;
+        const FLD = { arr: Array.from({ length: FIELD_N }, () => new Float32Array(4)), P: new Float32Array([1, 1, 0.5, 1]), ctl: false };
         function fieldShader() {
             const idx = Array.from({ length: FIELD_N }, (_, i) => i);
             const glsl = `
 uniform mat4 uFldVP;
-uniform vec4 uFldP;   // radius, outside size, softness, aspect
-uniform vec4 uFldQ;   // sway distance, sway speed, sway wave number, time
+uniform vec4 uFldP;
 ${idx.map(i => `uniform vec4 uFld${i};`).join('\n')}
 float fldOne(vec4 p, vec2 q) {
     float d = length(q - vec2(p.x * uFldP.w, p.y)) / uFldP.x;
@@ -900,14 +901,7 @@ float fldAmount(vec3 c) {
 ${idx.map(i => `    f = max(f, fldOne(uFld${i}, q));`).join('\n')}
     return f;
 }
-vec3 swayOffset(vec3 c) {
-    float k = uFldQ.z, w = uFldQ.y, t = uFldQ.w;
-    return vec3(sin(c.y * k * 1.3 + t * w),
-                sin(c.z * k * 1.1 + t * w * 0.8 + 1.7),
-                sin(c.x * k + t * w * 1.2 + 3.1)) * uFldQ.x;
-}
 void modifySplatCenter(inout vec3 center) {
-    if (uFldQ.x > 0.0) center += swayOffset(center) * (1.0 - fldAmount(center));
 }
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
     scale *= mix(uFldP.y, 1.0, fldAmount(originalCenter));
@@ -918,7 +912,6 @@ void modifySplatColor(vec3 center, inout vec4 color) {
             const wgsl = `
 uniform uFldVP: mat4x4f;
 uniform uFldP: vec4f;
-uniform uFldQ: vec4f;
 ${idx.map(i => `uniform uFld${i}: vec4f;`).join('\n')}
 fn fldOne(p: vec4f, q: vec2f) -> f32 {
     let d = length(q - vec2f(p.x * uniform.uFldP.w, p.y)) / uniform.uFldP.x;
@@ -933,18 +926,7 @@ fn fldAmount(c: vec3f) -> f32 {
 ${idx.map(i => `    f = max(f, fldOne(uniform.uFld${i}, q));`).join('\n')}
     return f;
 }
-fn swayOffset(c: vec3f) -> vec3f {
-    let k = uniform.uFldQ.z;
-    let w = uniform.uFldQ.y;
-    let t = uniform.uFldQ.w;
-    return vec3f(sin(c.y * k * 1.3 + t * w),
-                 sin(c.z * k * 1.1 + t * w * 0.8 + 1.7),
-                 sin(c.x * k + t * w * 1.2 + 3.1)) * uniform.uFldQ.x;
-}
 fn modifySplatCenter(center: ptr<function, vec3f>) {
-    if (uniform.uFldQ.x > 0.0) {
-        *center = *center + swayOffset(*center) * (1.0 - fldAmount(*center));
-    }
 }
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
     *scale = *scale * mix(uniform.uFldP.y, 1.0, fldAmount(originalCenter));
@@ -955,21 +937,18 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
             return { glsl, wgsl };
         }
 
-        // f = [radius (fraction of screen height), outside size (1 = no change), fade (seconds), edge softness (0 to 1),
-        //      sway distance (fraction of the camera distance, 0 = none), sway speed (cycles a second), sway wave size (multiple of the camera distance)]
-        function startCursorField(viewer, f0, dist) {
+        // f = [radius (fraction of screen height), outside size (1 = no change), fade (seconds), edge softness (0 to 1)]
+        function startCursorField(viewer, f0) {
             const app = viewer.app, scope = app.graphicsDevice.scope;
             const comp = app.root.findComponents('gsplat')[0];
             const cam = window.__cameraFrame && window.__cameraFrame.cameraComponent;
             if (!comp || !cam) { console.warn('cursor field: splat or camera not ready'); return null; }
-            const t0 = performance.now();
             const st = { f: f0.slice(), installed: false, in: false, x: 0, y: 0, trail: [], lastX: 1e9, lastY: 1e9, hot: 0, base: comp.workBufferUpdate };
             const vp = new (cam.camera.projectionMatrix.constructor)();
-            // every uniform needs its own array: the engine keeps a reference to it, not a copy
-            const slot = (name) => ({ id: scope.resolve(name), arr: new Float32Array(4) });
-            const ids = Array.from({ length: FIELD_N }, (_, i) => slot('uFld' + i));
-            const idVP = scope.resolve('uFldVP'), idP = slot('uFldP'), idQ = slot('uFldQ');
+            const slots = FLD.arr.map((arr, i) => ({ id: scope.resolve('uFld' + i), arr }));
+            const idVP = scope.resolve('uFldVP'), idP = { id: scope.resolve('uFldP'), arr: FLD.P };
             const put = (u, a, b, c, d) => { const r = u.arr; r[0] = a; r[1] = b; r[2] = c; r[3] = d; u.id.setValue(r); };
+            FLD.ctl = true;
             window.addEventListener('pointermove', (e) => {
                 if (e.pointerType !== 'mouse') return;
                 st.in = true; st.x = e.clientX / innerWidth * 2 - 1; st.y = 1 - e.clientY / innerHeight * 2;
@@ -978,8 +957,7 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
             const fadeMs = () => Math.max(0.1, st.f[2]) * 1000;
             const strength = (t, now) => { const k = 1 - (now - t) / fadeMs(); return k > 0 ? k * k : 0; };
             app.on('update', () => {
-                if (document.hidden) return;
-                const [radius, shrink, , soft, sway, speed, size] = st.f;
+                const [radius, shrink, , soft] = st.f;
                 const now = performance.now();
                 let list = [];
                 if (radius > 0) {
@@ -994,22 +972,118 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 }
                 list = list.slice(0, FIELD_N);
                 const presence = list.reduce((m, p) => Math.max(m, p[2]), 0);
-                // swaying needs a redraw every frame; without sway the splats are only redrawn while the field is alive
-                const active = sway > 0 || presence > 0.003;
+                const active = presence > 0.003;
                 if (!active && st.hot <= 0) return;
                 if (!st.installed) { comp.setWorkBufferModifier(fieldShader()); st.installed = true; }
+                // while the field is alive the splats are re-drawn every frame; a few more frames after it dies to reset them
                 if (active) { st.hot = 3; comp.workBufferUpdate = 2; } else if (--st.hot <= 0) { comp.workBufferUpdate = st.base; }
                 for (let i = 0; i < FIELD_N; i++) {
                     const p = list[i];
-                    if (p) put(ids[i], p[0], p[1], p[2], 0); else put(ids[i], 0, 0, 0, 0);
+                    if (p) put(slots[i], p[0], p[1], p[2], 0); else put(slots[i], 0, 0, 0, 0);
                 }
                 vp.mul2(cam.camera.projectionMatrix, cam.camera.viewMatrix);
                 idVP.setValue(vp.data);
                 put(idP, radius * 2, 1 + (shrink - 1) * presence, soft, innerWidth / innerHeight);
-                put(idQ, sway * dist, speed * Math.PI * 2, Math.PI * 2 / (Math.max(size, 0.05) * dist), (now - t0) / 1000);
                 app.renderNextFrame = true;
             });
             return { set: (f) => { st.f = f.slice(); }, st };
+        }
+
+        // ---------- Halftone ----------
+        // A very light dot screen over the finished picture, except inside the cursor field. The gaps between the dots are
+        // darkened a little, and the dots are bigger where the picture is brighter, so the black background stays black.
+        // h = [amount (0 to 1), dot spacing (pixels), angle (degrees)]
+        function halftoneChunks() {
+            const idx = Array.from({ length: FIELD_N }, (_, i) => i);
+            const glsl = `
+uniform vec4 halftoneParams;   // amount, dot spacing in device pixels, angle in radians, flip
+uniform vec2 halftoneRes;
+uniform vec4 uFldP;
+${idx.map(i => `uniform vec4 uFld${i};`).join('\n')}
+float htFld(vec4 p, vec2 q) {
+    float d = length(q - vec2(p.x * uFldP.w, p.y)) / max(uFldP.x, 0.0001);
+    float e = max(uFldP.z, 0.02);
+    return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
+}
+vec3 applyHalftone(vec3 color, vec2 uv) {
+    vec2 q = vec2((uv.x * 2.0 - 1.0) * uFldP.w, (uv.y * 2.0 - 1.0) * halftoneParams.w);
+    float amt = 0.0;
+${idx.map(i => `    amt = max(amt, htFld(uFld${i}, q));`).join('\n')}
+    float k = halftoneParams.x * (1.0 - amt);
+    if (k <= 0.0) return color;
+    vec2 px = uv * halftoneRes;
+    float a = halftoneParams.z;
+    vec2 r = vec2(cos(a) * px.x + sin(a) * px.y, -sin(a) * px.x + cos(a) * px.y) / max(halftoneParams.y, 1.0);
+    float d = length(fract(r) - vec2(0.5));
+    float L = clamp(dot(color, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+    float rad = 0.15 + 0.55 * sqrt(L);
+    float dotMask = 1.0 - smoothstep(rad - 0.12, rad + 0.12, d);
+    return color * mix(1.0 - k, 1.0, dotMask);
+}
+`;
+            const wgsl = `
+uniform halftoneParams: vec4f;
+uniform halftoneRes: vec2f;
+uniform uFldP: vec4f;
+${idx.map(i => `uniform uFld${i}: vec4f;`).join('\n')}
+fn htFld(p: vec4f, q: vec2f) -> f32 {
+    let d = length(q - vec2f(p.x * uniform.uFldP.w, p.y)) / max(uniform.uFldP.x, 0.0001);
+    let e = max(uniform.uFldP.z, 0.02);
+    return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
+}
+fn applyHalftone(color: vec3f, uv: vec2f) -> vec3f {
+    let q = vec2f((uv.x * 2.0 - 1.0) * uniform.uFldP.w, (uv.y * 2.0 - 1.0) * uniform.halftoneParams.w);
+    var amt = 0.0;
+${idx.map(i => `    amt = max(amt, htFld(uniform.uFld${i}, q));`).join('\n')}
+    let k = uniform.halftoneParams.x * (1.0 - amt);
+    if (k <= 0.0) { return color; }
+    let px = uv * uniform.halftoneRes;
+    let a = uniform.halftoneParams.z;
+    let r = vec2f(cos(a) * px.x + sin(a) * px.y, -sin(a) * px.x + cos(a) * px.y) / max(uniform.halftoneParams.y, 1.0);
+    let d = length(fract(r) - vec2f(0.5));
+    let L = clamp(dot(color, vec3f(0.299, 0.587, 0.114)), 0.0, 1.0);
+    let rad = 0.15 + 0.55 * sqrt(L);
+    let dotMask = 1.0 - smoothstep(rad - 0.12, rad + 0.12, d);
+    return color * mix(1.0 - k, 1.0, dotMask);
+}
+`;
+            return { glsl, wgsl };
+        }
+
+        function startHalftone(viewer, h0) {
+            const cf = window.__cameraFrame;
+            if (!cf) { console.warn('halftone: post effects not ready'); return null; }
+            if (window.__halftone) { window.__halftone.set(h0); return window.__halftone; }
+            const Base = Object.getPrototypeOf(cf.vignette.constructor);   // the engine's own post effect class
+            const { glsl, wgsl } = halftoneChunks();
+            const device = viewer.app.graphicsDevice;
+            const flip = device.deviceType === 'webgpu' ? 1 : 1;
+            class Halftone extends Base {
+                amount = 0; spacing = 4; angle = 45;
+                _p = new Float32Array(4); _res = new Float32Array(2);
+                constructor(d) { super(d, 'halftone', { slot: 'ldr', glsl, wgsl }); }
+                get active() { return this.enabled && this.amount > 0; }
+                update() {
+                    const dpr = device.maxPixelRatio ? device.width / innerWidth : (window.devicePixelRatio || 1);
+                    this._p[0] = this.amount; this._p[1] = this.spacing * dpr; this._p[2] = this.angle * Math.PI / 180; this._p[3] = flip;
+                    this._res[0] = device.width; this._res[1] = device.height;
+                    this.setUniform('halftoneParams', this._p);
+                    this.setUniform('halftoneRes', this._res);
+                    this.setUniform('uFldP', FLD.P);
+                    for (let i = 0; i < FIELD_N; i++) this.setUniform('uFld' + i, FLD.arr[i]);
+                }
+            }
+            const fx = new Halftone(device);
+            cf.insertEffectBefore(fx, 'vignette');
+            const ctl = {
+                fx,
+                set: (h) => { fx.amount = h[0]; fx.spacing = h[1]; fx.angle = h[2]; cf.update(); viewer.app.renderNextFrame = true; }
+            };
+            // without the cursor field (phones) the circle is empty, so the screen covers everything
+            viewer.app.on('update', () => { if (!FLD.ctl) { FLD.P[0] = 1; FLD.P[3] = innerWidth / innerHeight; } });
+            ctl.set(h0);
+            window.__halftone = ctl;
+            return ctl;
         }
 
         // Switches the depth of field on. The splat has to write its depth for the blur to know how far things are.
@@ -1047,16 +1121,17 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 ['field outside size', 'co', 0.3, 1, 0.01, start.field[1]],
                 ['field fade (seconds)', 'cf', 0.2, 5, 0.1, start.field[2]],
                 ['field edge softness', 'ce', 0, 1, 0.01, start.field[3]],
-                ['field sway distance', 'cl', 0, 0.06, 0.001, start.field[4]],
-                ['field sway speed (cycles/s)', 'cp', 0.05, 2, 0.05, start.field[5]],
-                ['field sway wave size', 'cs', 0.1, 2, 0.05, start.field[6]]
+                ['halftone amount', 'ha', 0, 0.6, 0.01, start.halftone[0]],
+                ['halftone dot spacing (px)', 'hs', 2, 14, 0.5, start.halftone[1]],
+                ['halftone angle (deg)', 'hg', 0, 90, 1, start.halftone[2]]
             ];
             const val = {};
             const apply = () => {
                 cf.vignette.intensity = val.vi; cf.vignette.inner = val.vin; cf.vignette.outer = val.vo; cf.vignette.curvature = val.vc;
                 cf.fringing.intensity = val.fi;
                 cf.update(); viewer.app.renderNextFrame = true;
-                if (window.__field) window.__field.set([val.cr, val.co, val.cf, val.ce, val.cl, val.cp, val.cs]);
+                if (window.__field) window.__field.set([val.cr, val.co, val.cf, val.ce]);
+                if (window.__halftone) window.__halftone.set([val.ha, val.hs, val.hg]);
             };
             rows.forEach(([label, key, min, max, step, init]) => {
                 val[key] = init;
@@ -1088,7 +1163,7 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 hide.textContent = hidden ? 'Show windows' : 'Hide windows';
             };
             copy.onclick = async () => {
-                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfield: ' + [val.cr, val.co, val.cf, val.ce, val.cl, val.cp, val.cs].join(' ');
+                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfield: ' + [val.cr, val.co, val.cf, val.ce].join(' ') + '\nhalftone: ' + [val.ha, val.hs, val.hg].join(' ');
                 console.log(text);
                 try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
                 catch (err) { copy.textContent = 'See console (F12)'; }
@@ -1417,7 +1492,11 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 const dofSet = dofN.length >= 3 && dofN.slice(0, 3).every(Number.isFinite);
                 const startDof = dofSet ? [dofN[0], dofN[1], dofN[2], dofN[3] ? 1 : 0] : [1.05, 0.35, 0, 1];
                 const camDist = hasCamera ? Math.hypot(camPos[0] - camTarget[0], camPos[1] - camTarget[1], camPos[2] - camTarget[2]) : 3;
-                if (fxTool || dofTool || startVig[0] > 0 || startFri > 0 || startDof[2] > 0) {
+                // Halftone: "halftone: amount dot-spacing angle"
+                const htN = nums(cfg.halftone);
+                const htSet = htN.length === 3 && htN.every(Number.isFinite);
+                const startHt = htSet ? htN : [0.18, 4, 45];
+                if (fxTool || dofTool || htSet || startVig[0] > 0 || startFri > 0 || startDof[2] > 0) {
                     // the tool needs the effects switched on from the start, so give them a tiny value to begin with
                     const on = (n) => Math.max(n, 0.0001);
                     settings = { ...settings, postEffectSettings: { ...settings.postEffectSettings,
@@ -1483,27 +1562,30 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                     };
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
+                if (htSet || fxTool) {
+                    const goHt = () => startHalftone(viewer, htSet ? startHt : [0, startHt[1], startHt[2]]);
+                    if (viewer.state.loaded) goHt(); else viewer.events.on('loaded:changed', (v) => { if (v) goHt(); });
+                }
                 {
                     const goDof = () => applyDof(viewer, { focus: startDof[0], range: startDof[1], blur: startDof[2], near: startDof[3] }, camDist);
                     if (startDof[2] > 0) { if (viewer.state.loaded) goDof(); else viewer.events.on('loaded:changed', (v) => { if (v) goDof(); }); }
                 }
                 {
-                    // Cursor field: "field: radius outside-size fade softness sway-distance sway-speed sway-wave-size"
+                    // Cursor field: "field: radius outside-size fade softness"
                     const fieldN = nums(cfg.field);
-                    const fieldSet = fieldN.length >= 4 && fieldN.every(Number.isFinite);
-                    const fieldDefault = [0.18, 0.8, 1.5, 0.5, 0.012, 0.4, 0.5];
-                    const startField = fieldSet ? fieldDefault.map((d, i) => i < 4 || i < fieldN.length ? (fieldN[i] ?? d) : (i === 6 ? d : 0)) : fieldDefault;
+                    const fieldSet = fieldN.length >= 4 && fieldN.slice(0, 4).every(Number.isFinite);
+                    const startField = fieldSet ? fieldN.slice(0, 4) : [0.18, 0.8, 1.5, 0.5];
                     window.__fieldStart = startField;
                     if ((fieldSet || fxTool) && !matchMedia('(pointer: coarse)').matches) {
                         const goField = async () => {
                             for (let i = 0; i < 300 && !window.__cameraFrame; i++) await new Promise(r => setTimeout(r, 100));
-                            window.__field = startCursorField(viewer, startField, camDist);
+                            window.__field = startCursorField(viewer, startField);
                         };
                         if (viewer.state.loaded) goField(); else viewer.events.on('loaded:changed', (v) => { if (v) goField(); });
                     }
                 }
                 if (fxTool || dofTool) {
-                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, field: window.__fieldStart });
+                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, field: window.__fieldStart, halftone: startHt });
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
             } catch (e) { console.warn('Background splat not loaded:', e.message); }

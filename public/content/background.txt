@@ -4,7 +4,8 @@
 # Edge effects (optional). Leave a line out, or use 0, for no effect.
 # vignette: four numbers: intensity (0 to 1), inner (0 to 3), outer (0 to 3), curvature (0.01 to 10)
 # fringing: intensity (0 to 100), a colour split towards the edges, like a lens
-# field: seven numbers: radius (fraction of the screen height, 0 = off), outside size (1 = no change, 0.8 = splats outside shrink to 80%), fade (seconds the field takes to dissolve), edge softness (0 hard to 1 soft), sway distance (how far splats outside the circle drift, as a fraction of the camera distance, 0 = no sway), sway speed (cycles a second), sway wave size (how large the swaying patches are, as a multiple of the camera distance). An invisible circle follows the mouse; splats inside it hold still. Desktop only
+# field: four numbers: radius (fraction of the screen height, 0 = off), outside size (1 = no change, 0.8 = splats outside shrink to 80%), fade (seconds the field takes to dissolve), edge softness (0 hard to 1 soft). An invisible circle follows the mouse; splats inside it stay full size. Desktop only
+# halftone: three numbers: amount (0 to 1, 0.18 is faint), dot spacing (pixels), angle (degrees). A dot screen over everything outside the field; leave the line out for none
 # dof: four numbers: focus, sharp range, blur size, blur near (0 or 1). Focus and range are multiples of the camera's distance to its target (1 = the target). Blur size 0 = off
 # To try values live: open your site with ?fx-tool on the end of the address, move the sliders,
 # click Copy values, and paste the two lines below.
@@ -41,4 +42,5 @@ vignette: 0.56 0.24 0.83 1
 fringing: 19
 portrait-distance: 1.0
 dof: 1.05 0.35 0 1
-field: 0.18 0.8 1.5 0.5 0.012 0.4 0.5
+field: 0.18 0.8 1.5 0.5
+halftone: 0.18 4 45
