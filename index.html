@@ -874,66 +874,117 @@
             document.body.appendChild(bar);
         }
 
-        // ---------- Film look ----------
-        // Made of overlays on top of the splat (and under the windows): a warm tint, a lift to the blacks, and moving grain.
-        // Saturation and contrast are applied to the splat itself.
-        const film = { els: null, patterns: null, ctx: null, last: 0, v: [0, 1.6, 0, 1, 1, 0] };
-        function applyFilm(v) {
-            film.v = v;
-            const [grain, size, warm, sat, con, fade] = v;
-            const viewer = document.getElementById('splat-viewer'), wrap = viewer.parentNode;
-            const on = grain > 0 || warm > 0 || fade > 0 || sat !== 1 || con !== 1;
-            if (!film.els) {
-                if (!on) return;
-                const mk = (tag, id, css) => {
-                    const d = document.createElement(tag); d.id = id;
-                    d.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;' + css;
-                    wrap.appendChild(d); return d;
-                };
-                film.els = {
-                    tint: mk('div', 'film-tint', 'background:rgb(255,160,70);mix-blend-mode:soft-light;'),
-                    fade: mk('div', 'film-fade', 'background:rgb(255,235,210);mix-blend-mode:screen;'),
-                    grain: mk('canvas', 'film-grain', 'width:100%;height:100%;mix-blend-mode:overlay;')
-                };
-                // a few noise tiles, picked at random every frame so the grain moves like film
-                const tiles = [];
-                for (let t = 0; t < 6; t++) {
-                    const c = document.createElement('canvas'); c.width = c.height = 256;
-                    const x = c.getContext('2d'), img = x.createImageData(256, 256), d = img.data;
-                    const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
-                    for (let i = 0; i < d.length; i += 4) {
-                        const l = g();
-                        for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, 128 + (l * 0.85 + g() * 0.15) * 42));
-                        d[i + 3] = 255;
+        // ---------- Cursor field ----------
+        // An invisible circle follows the mouse. Splats inside it keep their full size, the rest shrink a little.
+        // The circle leaves a trail of recent mouse positions that fade out, so it dissolves slowly behind the cursor.
+        // The size change is done by a small shader the splat renderer runs on every splat (a "work buffer modifier").
+        const FIELD_N = 16;
+        function fieldShader() {
+            const idx = Array.from({ length: FIELD_N }, (_, i) => i);
+            const glsl = `
+uniform mat4 uFldVP;
+uniform vec4 uFldP;
+${idx.map(i => `uniform vec4 uFld${i};`).join('\n')}
+float fldOne(vec4 p, vec2 ndc) {
+    float d = length(vec2((ndc.x - p.x) * uFldP.w, ndc.y - p.y)) / uFldP.x;
+    float e = max(uFldP.z, 0.02);
+    return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
+}
+float fldAmount(vec3 c) {
+    vec4 clip = uFldVP * vec4(c, 1.0);
+    if (clip.w <= 0.0) return 0.0;
+    vec2 ndc = clip.xy / clip.w;
+    float f = 0.0;
+${idx.map(i => `    f = max(f, fldOne(uFld${i}, ndc));`).join('\n')}
+    return f;
+}
+void modifySplatCenter(inout vec3 center) {
+}
+void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
+    scale *= mix(uFldP.y, 1.0, fldAmount(modifiedCenter));
+}
+void modifySplatColor(vec3 center, inout vec4 color) {
+}
+`;
+            const wgsl = `
+uniform uFldVP: mat4x4f;
+uniform uFldP: vec4f;
+${idx.map(i => `uniform uFld${i}: vec4f;`).join('\n')}
+fn fldOne(p: vec4f, ndc: vec2f) -> f32 {
+    let d = length(vec2f((ndc.x - p.x) * uniforms.uFldP.w, ndc.y - p.y)) / uniforms.uFldP.x;
+    let e = max(uniforms.uFldP.z, 0.02);
+    return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
+}
+fn fldAmount(c: vec3f) -> f32 {
+    let clip = uniforms.uFldVP * vec4f(c, 1.0);
+    if (clip.w <= 0.0) { return 0.0; }
+    let ndc = clip.xy / clip.w;
+    var f = 0.0;
+${idx.map(i => `    f = max(f, fldOne(uniforms.uFld${i}, ndc));`).join('\n')}
+    return f;
+}
+fn modifySplatCenter(center: ptr<function, vec3f>) {
+}
+fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
+    *scale = *scale * mix(uniforms.uFldP.y, 1.0, fldAmount(modifiedCenter));
+}
+fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
+}
+`;
+            return { glsl, wgsl };
+        }
+
+        // f = [radius (fraction of screen height), outside size (1 = no change), fade (seconds), edge softness (0 to 1)]
+        function startCursorField(viewer, f0) {
+            const app = viewer.app, scope = app.graphicsDevice.scope;
+            const comp = app.root.findComponents('gsplat')[0];
+            const cam = window.__cameraFrame && window.__cameraFrame.cameraComponent;
+            if (!comp || !cam) { console.warn('cursor field: splat or camera not ready'); return null; }
+            const st = { f: f0.slice(), installed: false, in: false, x: 0, y: 0, leftAt: 0, trail: [], lastX: 1e9, lastY: 1e9, hot: 0, base: comp.workBufferUpdate };
+            const vp = new (cam.camera.projectionMatrix.constructor)();
+            const buf = new Float32Array(4);
+            const ids = Array.from({ length: FIELD_N }, (_, i) => scope.resolve('uFld' + i));
+            const idVP = scope.resolve('uFldVP'), idP = scope.resolve('uFldP');
+            const put = (id, a, b, c, d) => { buf[0] = a; buf[1] = b; buf[2] = c; buf[3] = d; id.setValue(buf); };
+            window.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse') return;
+                st.in = true; st.x = e.clientX / innerWidth * 2 - 1; st.y = 1 - e.clientY / innerHeight * 2;
+            }, { passive: true });
+            document.documentElement.addEventListener('mouseleave', () => { if (st.in) { st.in = false; st.leftAt = performance.now(); st.trail.unshift({ x: st.x, y: st.y, t: st.leftAt }); } });
+            const fade = () => Math.max(0.1, st.f[2]) * 1000;
+            const strength = (t, now) => { const k = 1 - (now - t) / fade(); return k > 0 ? k * k : 0; };
+            app.on('update', () => {
+                const [radius, shrink, , soft] = st.f;
+                const now = performance.now();
+                if (!(radius > 0)) { if (st.hot > 0) st.hot = 0; }
+                let list = [];
+                if (radius > 0) {
+                    if (st.in) {
+                        // remember positions as the mouse moves, so the field trails behind it
+                        const dx = (st.x - st.lastX) * innerWidth / innerHeight, dy = st.y - st.lastY;
+                        if (Math.hypot(dx, dy) > radius * 2 * 0.3) { st.trail.unshift({ x: st.x, y: st.y, t: now }); st.lastX = st.x; st.lastY = st.y; }
+                        list.push([st.x, st.y, 1]);
                     }
-                    x.putImageData(img, 0, 0); tiles.push(c);
+                    st.trail = st.trail.filter(p => now - p.t < fade()).slice(0, FIELD_N - 1);
+                    for (const p of st.trail) list.push([p.x, p.y, strength(p.t, now)]);
                 }
-                film.tiles = tiles; film.patterns = null;
-                const loop = (now) => {
-                    requestAnimationFrame(loop);
-                    if (now - film.last < 41) return;     // about 24 frames a second, like film
-                    film.last = now;
-                    const cv = film.els.grain, sz = Math.max(1, film.v[1]);
-                    const w = Math.ceil(innerWidth / sz), h = Math.ceil(innerHeight / sz);
-                    if (cv.width !== w || cv.height !== h || !film.patterns) {
-                        cv.width = w; cv.height = h; film.ctx = cv.getContext('2d');
-                        film.patterns = film.tiles.map(t => film.ctx.createPattern(t, 'repeat'));
-                    }
-                    if (!(film.v[0] > 0)) return;
-                    const cx = film.ctx;
-                    cx.setTransform(1, 0, 0, 1, -Math.random() * 256, -Math.random() * 256);
-                    cx.fillStyle = film.patterns[(Math.random() * 6) | 0];
-                    cx.fillRect(0, 0, w + 256, h + 256);
-                };
-                requestAnimationFrame(loop);
-            }
-            const e = film.els;
-            e.grain.style.opacity = Math.min(1, grain);
-            e.tint.style.opacity = Math.min(1, warm);
-            e.fade.style.opacity = Math.min(1, fade);
-            e.grain.style.display = grain > 0 ? '' : 'none';
-            viewer.style.filter = (sat !== 1 || con !== 1) ? 'saturate(' + sat + ') contrast(' + con + ')' : '';
-            film.last = 0;
+                list = list.slice(0, FIELD_N);
+                const presence = list.reduce((m, p) => Math.max(m, p[2]), 0);
+                const active = presence > 0.003;
+                if (!active && st.hot <= 0) return;
+                if (!st.installed) { comp.setWorkBufferModifier(fieldShader()); st.installed = true; }
+                // while the field is alive the splats are re-drawn every frame; two more frames after it dies to reset them
+                if (active) { st.hot = 3; comp.workBufferUpdate = 2; } else if (--st.hot <= 0) { comp.workBufferUpdate = st.base; }
+                for (let i = 0; i < FIELD_N; i++) {
+                    const p = list[i];
+                    if (p) put(ids[i], p[0], p[1], p[2], 0); else put(ids[i], 0, 0, 0, 0);
+                }
+                vp.mul2(cam.camera.projectionMatrix, cam.camera.viewMatrix);
+                idVP.setValue(vp.data);
+                put(idP, radius * 2, 1 + (shrink - 1) * presence, soft, innerWidth / innerHeight);
+                app.renderNextFrame = true;
+            });
+            return { set: (f) => { st.f = f.slice(); } };
         }
 
         // Switches the depth of field on. The splat has to write its depth for the blur to know how far things are.
@@ -967,19 +1018,17 @@
                 ['vignette outer', 'vo', 0, 3, 0.01, start.vignette[2]],
                 ['vignette curvature', 'vc', 0.01, 10, 0.01, start.vignette[3]],
                 ['fringing intensity', 'fi', 0, 100, 1, start.fringing],
-                ['film grain', 'fg', 0, 1, 0.01, start.film[0]],
-                ['film grain size', 'fs', 1, 6, 0.1, start.film[1]],
-                ['film warmth', 'fw', 0, 1, 0.01, start.film[2]],
-                ['film saturation', 'fa', 0.5, 1.8, 0.01, start.film[3]],
-                ['film contrast', 'fc', 0.7, 1.5, 0.01, start.film[4]],
-                ['film faded blacks', 'ff', 0, 0.2, 0.005, start.film[5]]
+                ['field radius (0 = off)', 'cr', 0, 0.6, 0.01, start.field[0]],
+                ['field outside size', 'co', 0.3, 1, 0.01, start.field[1]],
+                ['field fade (seconds)', 'cf', 0.2, 5, 0.1, start.field[2]],
+                ['field edge softness', 'ce', 0, 1, 0.01, start.field[3]]
             ];
             const val = {};
             const apply = () => {
                 cf.vignette.intensity = val.vi; cf.vignette.inner = val.vin; cf.vignette.outer = val.vo; cf.vignette.curvature = val.vc;
                 cf.fringing.intensity = val.fi;
                 cf.update(); viewer.app.renderNextFrame = true;
-                applyFilm([val.fg, val.fs, val.fw, val.fa, val.fc, val.ff]);
+                if (window.__field) window.__field.set([val.cr, val.co, val.cf, val.ce]);
             };
             rows.forEach(([label, key, min, max, step, init]) => {
                 val[key] = init;
@@ -1011,7 +1060,7 @@
                 hide.textContent = hidden ? 'Show windows' : 'Hide windows';
             };
             copy.onclick = async () => {
-                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfilm: ' + [val.fg, val.fs, val.fw, val.fa, val.fc, val.ff].join(' ');
+                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfield: ' + [val.cr, val.co, val.cf, val.ce].join(' ');
                 console.log(text);
                 try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
                 catch (err) { copy.textContent = 'See console (F12)'; }
@@ -1339,10 +1388,6 @@
                 const dofN = nums(cfg.dof);
                 const dofSet = dofN.length >= 3 && dofN.slice(0, 3).every(Number.isFinite);
                 const startDof = dofSet ? [dofN[0], dofN[1], dofN[2], dofN[3] ? 1 : 0] : [1.05, 0.35, 0, 1];
-                // Film look: "film: grain size warmth saturation contrast faded-blacks"
-                const filmN = nums(cfg.film);
-                const filmSet = filmN.length === 6 && filmN.every(Number.isFinite);
-                const startFilm = filmSet ? filmN : [0.45, 1.6, 0.3, 1.1, 1.05, 0.03];
                 const camDist = hasCamera ? Math.hypot(camPos[0] - camTarget[0], camPos[1] - camTarget[1], camPos[2] - camTarget[2]) : 3;
                 if (fxTool || dofTool || startVig[0] > 0 || startFri > 0 || startDof[2] > 0) {
                     // the tool needs the effects switched on from the start, so give them a tiny value to begin with
@@ -1410,13 +1455,26 @@
                     };
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
-                if (filmSet) { const goFilm = () => applyFilm(startFilm); if (viewer.state.loaded) goFilm(); else viewer.events.on('loaded:changed', (v) => { if (v) goFilm(); }); }
                 {
                     const goDof = () => applyDof(viewer, { focus: startDof[0], range: startDof[1], blur: startDof[2], near: startDof[3] }, camDist);
                     if (startDof[2] > 0) { if (viewer.state.loaded) goDof(); else viewer.events.on('loaded:changed', (v) => { if (v) goDof(); }); }
                 }
+                {
+                    // Cursor field: "field: radius outside-size fade softness"
+                    const fieldN = nums(cfg.field);
+                    const fieldSet = fieldN.length === 4 && fieldN.every(Number.isFinite);
+                    const startField = fieldSet ? fieldN : [0.18, 0.8, 1.5, 0.5];
+                    window.__fieldStart = startField;
+                    if ((fieldSet || fxTool) && !matchMedia('(pointer: coarse)').matches) {
+                        const goField = async () => {
+                            for (let i = 0; i < 300 && !window.__cameraFrame; i++) await new Promise(r => setTimeout(r, 100));
+                            window.__field = startCursorField(viewer, startField);
+                        };
+                        if (viewer.state.loaded) goField(); else viewer.events.on('loaded:changed', (v) => { if (v) goField(); });
+                    }
+                }
                 if (fxTool || dofTool) {
-                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, film: startFilm });
+                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, field: window.__fieldStart });
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
             } catch (e) { console.warn('Background splat not loaded:', e.message); }
