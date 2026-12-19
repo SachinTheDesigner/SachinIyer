@@ -5,6 +5,7 @@ media1: https://vimeo.com/1256676320
 media2: https://vimeo.com/1256676319
 media3: https://vimeo.com/1256676318
 email:
+tools: Cinema 4D, TouchDesigner
 label1: Zithro
 label2: Mahakaal
 label3: Eclipse

@@ -333,9 +333,21 @@
             letter-spacing: -0.02em;
             color: #111;
         }
+        .v-tools {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.95cqw;
+            padding-left: 0.5cqw;
+            font-size: 2cqw;
+            line-height: 1;
+            font-style: italic;
+            letter-spacing: 0.01em;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .v-tools:empty { display: none; }
         .v-write {
-            margin: 8.5cqw 0 0;
-            max-width: 58.5cqw;
+            margin: 5.55cqw 0 0;
             font-size: 2.25cqw;
             line-height: 1.163;
             letter-spacing: 0;
@@ -447,6 +459,7 @@
             .v-links { grid-template-columns: repeat(3, auto); justify-content: space-between; min-height: 40px; padding: 0 0 6px; }
             .v-link { font-size: 14px; }
             .v-write { margin-top: 10px; max-width: none; }
+            .v-tools { font-size: 13px; margin-top: 12px; padding-left: 0; }
             .v-foot { font-size: 12px; padding: 8px 2px 0; }
         }
 
@@ -571,7 +584,10 @@
             <div class="v-col">
                 <div class="v-head">
                     <h2 id="v-title" class="v-title">Project</h2>
-                    <p id="v-write" class="v-write"></p>
+                    <div class="v-side">
+                        <div id="v-tools" class="v-tools"></div>
+                        <p id="v-write" class="v-write"></p>
+                    </div>
                 </div>
                 <div id="v-links" class="v-links"></div>
                 <div id="v-media" class="v-player"></div>
@@ -795,6 +811,9 @@
             document.getElementById('v-act').textContent = v.act;
             document.getElementById('v-title').textContent = v.title;
             document.getElementById('v-write').textContent = v.desc;
+            const tools = document.getElementById('v-tools');
+            tools.innerHTML = '';
+            (v.tools || []).forEach(t => { const sp = document.createElement('span'); sp.textContent = t; tools.appendChild(sp); });
 
             const grid = document.getElementById('v-media');
             grid.innerHTML = '';
@@ -893,7 +912,7 @@
                     const labels = Object.keys(meta)
                         .filter(k => /^label\d+$/.test(k))
                         .reduce((o, k) => { o[parseInt(k.slice(5)) - 1] = meta[k]; return o; }, []);
-                    return { tab: meta.tab || name, act: meta.act || '', title: name, desc: body, media, labels, email: meta.email || '' };
+                    return { tab: meta.tab || name, act: meta.act || '', title: name, desc: body, media, labels, email: meta.email || '', tools: (meta.tools || '').split(',').map(x => x.trim()).filter(Boolean) };
                 }));
                 if (loaded.length) {
                     visuals = loaded;
