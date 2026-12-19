@@ -942,10 +942,11 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
             if (!comp || !cam) { console.warn('cursor field: splat or camera not ready'); return null; }
             const st = { f: f0.slice(), installed: false, in: false, x: 0, y: 0, leftAt: 0, trail: [], lastX: 1e9, lastY: 1e9, hot: 0, base: comp.workBufferUpdate };
             const vp = new (cam.camera.projectionMatrix.constructor)();
-            const buf = new Float32Array(4);
-            const ids = Array.from({ length: FIELD_N }, (_, i) => scope.resolve('uFld' + i));
-            const idVP = scope.resolve('uFldVP'), idP = scope.resolve('uFldP');
-            const put = (id, a, b, c, d) => { buf[0] = a; buf[1] = b; buf[2] = c; buf[3] = d; id.setValue(buf); };
+            // every uniform needs its own array: the engine keeps a reference to it, not a copy
+            const slot = (name) => ({ id: scope.resolve(name), arr: new Float32Array(4) });
+            const ids = Array.from({ length: FIELD_N }, (_, i) => slot('uFld' + i));
+            const idVP = scope.resolve('uFldVP'), idP = slot('uFldP');
+            const put = (u, a, b, c, d) => { const r = u.arr; r[0] = a; r[1] = b; r[2] = c; r[3] = d; u.id.setValue(r); };
             window.addEventListener('pointermove', (e) => {
                 if (e.pointerType !== 'mouse') return;
                 st.in = true; st.x = e.clientX / innerWidth * 2 - 1; st.y = 1 - e.clientY / innerHeight * 2;
