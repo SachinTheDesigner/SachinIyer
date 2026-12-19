@@ -343,16 +343,15 @@
             white-space: pre-line;
         }
         .v-links {
-            display: flex;
-            align-items: flex-end;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            column-gap: 3cqw;
+            display: grid;
+            grid-template-columns: 41.3% 41.3% 1fr;
+            align-items: end;
             min-height: 6.2cqw;
-            padding: 0 1.1cqw 0.34cqw;
+            padding: 0 0 0.34cqw;
         }
         .v-link {
             padding: 0;
+            justify-self: start;
             border: 0;
             background: none;
             font: inherit;
@@ -445,7 +444,7 @@
             .v-head { grid-template-columns: 1fr; margin-bottom: 20px; }
             .v-title { font-size: 28px; }
             .v-write { font-size: 15px; line-height: 1.4; margin-top: 10px; }
-            .v-links { min-height: 40px; padding: 0 2px 6px; column-gap: 18px; }
+            .v-links { grid-template-columns: repeat(3, auto); justify-content: space-between; min-height: 40px; padding: 0 0 6px; }
             .v-link { font-size: 14px; }
             .v-write { margin-top: 10px; max-width: none; }
             .v-foot { font-size: 12px; padding: 8px 2px 0; }
