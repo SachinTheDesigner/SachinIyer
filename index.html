@@ -875,82 +875,42 @@
         }
 
         // ---------- Cursor field ----------
-        // An invisible circle follows the mouse. Splats inside it keep their full size, the rest shrink a little.
-        // The circle leaves a trail of recent mouse positions that fade out, so it dissolves slowly behind the cursor.
-        // Two small motions ride on it: a lens bulge (splats under the cursor are magnified) and push-and-settle
-        // (each trail point shoves nearby splats away, then they spring back, wobbling a little).
+        // An invisible circle follows the mouse. Splats inside it keep their full size and hold still, the rest shrink
+        // a little and sway gently, like leaves in a breeze. The circle leaves a trail of recent mouse positions that
+        // fade out, so the calm dissolves slowly behind the cursor and the sway creeps back in.
         // All of it is done by a small shader the splat renderer runs on every splat (a "work buffer modifier").
         const FIELD_N = 16;
         function fieldShader() {
             const idx = Array.from({ length: FIELD_N }, (_, i) => i);
-            // one block per trail point; p = (x, y, strength, age in seconds or -1 if it is not a trail point)
-            const glslPt = (i) => `
-    {
-        vec4 p = uFld${i};
-        vec2 dq = q - vec2(p.x * asp, p.y);
-        float d = length(dq);
-        float t = d / R;
-        float f = p.z * (1.0 - smoothstep(1.0 - e, 1.0, t));
-        amt = max(amt, f);
-        vec2 dir = dq / max(d, 0.0001);
-        float k = pow(max(1.0 - t, 0.0), 2.0);
-        if (f > bestF) { bestF = f; lensD = dir * d * uFldQ.x * k * p.z; lensM = 1.0 + uFldQ.x * k * p.z; }
-        if (p.w >= 0.0) {
-            float A = exp(-p.w / max(uFldQ.z, 0.05)) * cos(p.w * uFldQ.w);
-            push += dir * R * uFldQ.y * A * k * smoothstep(0.0, 0.3, t);
-        }
-    }`;
-            const wgslPt = (i) => `
-    {
-        let p = uniform.uFld${i};
-        let dq = q - vec2f(p.x * asp, p.y);
-        let d = length(dq);
-        let t = d / R;
-        let f = p.z * (1.0 - smoothstep(1.0 - e, 1.0, t));
-        o.amt = max(o.amt, f);
-        let dir = dq / max(d, 0.0001);
-        let k = pow(max(1.0 - t, 0.0), 2.0);
-        if (f > bestF) { bestF = f; lensD = dir * d * uniform.uFldQ.x * k * p.z; lensM = 1.0 + uniform.uFldQ.x * k * p.z; }
-        if (p.w >= 0.0) {
-            let A = exp(-p.w / max(uniform.uFldQ.z, 0.05)) * cos(p.w * uniform.uFldQ.w);
-            push = push + dir * R * uniform.uFldQ.y * A * k * smoothstep(0.0, 0.3, t);
-        }
-    }`;
             const glsl = `
 uniform mat4 uFldVP;
 uniform vec4 uFldP;   // radius, outside size, softness, aspect
-uniform vec4 uFldQ;   // lens, push, settle seconds, spring speed
-uniform vec4 uFldR;   // camera right (xyz), projection x scale
-uniform vec4 uFldU;   // camera up (xyz), projection y scale
+uniform vec4 uFldQ;   // sway distance, sway speed, sway wave number, time
 ${idx.map(i => `uniform vec4 uFld${i};`).join('\n')}
-void fldEval(vec3 c, out vec2 disp, out float mag, out float amt, out float w) {
-    disp = vec2(0.0); mag = 1.0; amt = 0.0; w = 0.0;
-    vec4 clip = uFldVP * vec4(c, 1.0);
-    if (clip.w <= 0.0) return;
-    w = clip.w;
-    float asp = uFldP.w;
-    vec2 q = vec2(clip.x / clip.w * asp, clip.y / clip.w);
-    float R = uFldP.x;
+float fldOne(vec4 p, vec2 q) {
+    float d = length(q - vec2(p.x * uFldP.w, p.y)) / uFldP.x;
     float e = max(uFldP.z, 0.02);
-    float bestF = 0.0;
-    vec2 lensD = vec2(0.0);
-    float lensM = 1.0;
-    vec2 push = vec2(0.0);
-${idx.map(glslPt).join('')}
-    disp = lensD + push;
-    mag = lensM;
+    return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
+}
+float fldAmount(vec3 c) {
+    vec4 clip = uFldVP * vec4(c, 1.0);
+    if (clip.w <= 0.0) return 0.0;
+    vec2 q = vec2(clip.x / clip.w * uFldP.w, clip.y / clip.w);
+    float f = 0.0;
+${idx.map(i => `    f = max(f, fldOne(uFld${i}, q));`).join('\n')}
+    return f;
+}
+vec3 swayOffset(vec3 c) {
+    float k = uFldQ.z, w = uFldQ.y, t = uFldQ.w;
+    return vec3(sin(c.y * k * 1.3 + t * w),
+                sin(c.z * k * 1.1 + t * w * 0.8 + 1.7),
+                sin(c.x * k + t * w * 1.2 + 3.1)) * uFldQ.x;
 }
 void modifySplatCenter(inout vec3 center) {
-    vec2 dq; float mag; float amt; float w;
-    fldEval(center, dq, mag, amt, w);
-    if (w <= 0.0) return;
-    vec2 dn = vec2(dq.x / uFldP.w, dq.y);
-    center += uFldR.xyz * (dn.x * w / uFldR.w) + uFldU.xyz * (dn.y * w / uFldU.w);
+    if (uFldQ.x > 0.0) center += swayOffset(center) * (1.0 - fldAmount(center));
 }
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
-    vec2 dq; float mag; float amt; float w;
-    fldEval(originalCenter, dq, mag, amt, w);
-    scale *= mix(uFldP.y, 1.0, amt) * mag;
+    scale *= mix(uFldP.y, 1.0, fldAmount(originalCenter));
 }
 void modifySplatColor(vec3 center, inout vec4 color) {
 }
@@ -959,47 +919,35 @@ void modifySplatColor(vec3 center, inout vec4 color) {
 uniform uFldVP: mat4x4f;
 uniform uFldP: vec4f;
 uniform uFldQ: vec4f;
-uniform uFldR: vec4f;
-uniform uFldU: vec4f;
 ${idx.map(i => `uniform uFld${i}: vec4f;`).join('\n')}
-struct FldOut {
-    disp: vec2f,
-    mag: f32,
-    amt: f32,
-    w: f32
-}
-fn fldEval(c: vec3f) -> FldOut {
-    var o: FldOut;
-    o.disp = vec2f(0.0);
-    o.mag = 1.0;
-    o.amt = 0.0;
-    o.w = 0.0;
-    let clip = uniform.uFldVP * vec4f(c, 1.0);
-    if (clip.w <= 0.0) { return o; }
-    o.w = clip.w;
-    let asp = uniform.uFldP.w;
-    let q = vec2f(clip.x / clip.w * asp, clip.y / clip.w);
-    let R = uniform.uFldP.x;
+fn fldOne(p: vec4f, q: vec2f) -> f32 {
+    let d = length(q - vec2f(p.x * uniform.uFldP.w, p.y)) / uniform.uFldP.x;
     let e = max(uniform.uFldP.z, 0.02);
-    var bestF = 0.0;
-    var lensD = vec2f(0.0);
-    var lensM = 1.0;
-    var push = vec2f(0.0);
-${idx.map(wgslPt).join('')}
-    o.disp = lensD + push;
-    o.mag = lensM;
-    return o;
+    return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
+}
+fn fldAmount(c: vec3f) -> f32 {
+    let clip = uniform.uFldVP * vec4f(c, 1.0);
+    if (clip.w <= 0.0) { return 0.0; }
+    let q = vec2f(clip.x / clip.w * uniform.uFldP.w, clip.y / clip.w);
+    var f = 0.0;
+${idx.map(i => `    f = max(f, fldOne(uniform.uFld${i}, q));`).join('\n')}
+    return f;
+}
+fn swayOffset(c: vec3f) -> vec3f {
+    let k = uniform.uFldQ.z;
+    let w = uniform.uFldQ.y;
+    let t = uniform.uFldQ.w;
+    return vec3f(sin(c.y * k * 1.3 + t * w),
+                 sin(c.z * k * 1.1 + t * w * 0.8 + 1.7),
+                 sin(c.x * k + t * w * 1.2 + 3.1)) * uniform.uFldQ.x;
 }
 fn modifySplatCenter(center: ptr<function, vec3f>) {
-    let o = fldEval(*center);
-    if (o.w > 0.0) {
-        let dn = vec2f(o.disp.x / uniform.uFldP.w, o.disp.y);
-        *center = *center + uniform.uFldR.xyz * (dn.x * o.w / uniform.uFldR.w) + uniform.uFldU.xyz * (dn.y * o.w / uniform.uFldU.w);
+    if (uniform.uFldQ.x > 0.0) {
+        *center = *center + swayOffset(*center) * (1.0 - fldAmount(*center));
     }
 }
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
-    let o = fldEval(originalCenter);
-    *scale = *scale * (mix(uniform.uFldP.y, 1.0, o.amt) * o.mag);
+    *scale = *scale * mix(uniform.uFldP.y, 1.0, fldAmount(originalCenter));
 }
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
 }
@@ -1008,61 +956,57 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
         }
 
         // f = [radius (fraction of screen height), outside size (1 = no change), fade (seconds), edge softness (0 to 1),
-        //      lens bulge (0 = none), push strength (0 = none), settle time (seconds)]
-        function startCursorField(viewer, f0) {
+        //      sway distance (fraction of the camera distance, 0 = none), sway speed (cycles a second), sway wave size (multiple of the camera distance)]
+        function startCursorField(viewer, f0, dist) {
             const app = viewer.app, scope = app.graphicsDevice.scope;
             const comp = app.root.findComponents('gsplat')[0];
             const cam = window.__cameraFrame && window.__cameraFrame.cameraComponent;
             if (!comp || !cam) { console.warn('cursor field: splat or camera not ready'); return null; }
-            const st = { f: f0.slice(), installed: false, in: false, x: 0, y: 0, leftAt: 0, trail: [], lastX: 1e9, lastY: 1e9, hot: 0, base: comp.workBufferUpdate };
+            const t0 = performance.now();
+            const st = { f: f0.slice(), installed: false, in: false, x: 0, y: 0, trail: [], lastX: 1e9, lastY: 1e9, hot: 0, base: comp.workBufferUpdate };
             const vp = new (cam.camera.projectionMatrix.constructor)();
             // every uniform needs its own array: the engine keeps a reference to it, not a copy
             const slot = (name) => ({ id: scope.resolve(name), arr: new Float32Array(4) });
             const ids = Array.from({ length: FIELD_N }, (_, i) => slot('uFld' + i));
-            const idVP = scope.resolve('uFldVP'), idP = slot('uFldP'), idQ = slot('uFldQ'), idR = slot('uFldR'), idU = slot('uFldU');
+            const idVP = scope.resolve('uFldVP'), idP = slot('uFldP'), idQ = slot('uFldQ');
             const put = (u, a, b, c, d) => { const r = u.arr; r[0] = a; r[1] = b; r[2] = c; r[3] = d; u.id.setValue(r); };
             window.addEventListener('pointermove', (e) => {
                 if (e.pointerType !== 'mouse') return;
                 st.in = true; st.x = e.clientX / innerWidth * 2 - 1; st.y = 1 - e.clientY / innerHeight * 2;
             }, { passive: true, capture: true });
-            document.documentElement.addEventListener('mouseleave', () => { if (st.in) { st.in = false; st.leftAt = performance.now(); st.trail.unshift({ x: st.x, y: st.y, t: st.leftAt }); } });
+            document.documentElement.addEventListener('mouseleave', () => { if (st.in) { st.in = false; st.trail.unshift({ x: st.x, y: st.y, t: performance.now() }); } });
             const fadeMs = () => Math.max(0.1, st.f[2]) * 1000;
-            const keepMs = () => Math.max(fadeMs(), (st.f[5] > 0 ? st.f[6] * 4000 : 0));
             const strength = (t, now) => { const k = 1 - (now - t) / fadeMs(); return k > 0 ? k * k : 0; };
             app.on('update', () => {
-                const [radius, shrink, , soft, lens, push, settle] = st.f;
+                if (document.hidden) return;
+                const [radius, shrink, , soft, sway, speed, size] = st.f;
                 const now = performance.now();
-                if (!(radius > 0)) { if (st.hot > 0) st.hot = 0; }
                 let list = [];
                 if (radius > 0) {
                     if (st.in) {
                         // remember positions as the mouse moves, so the field trails behind it
                         const dx = (st.x - st.lastX) * innerWidth / innerHeight, dy = st.y - st.lastY;
                         if (Math.hypot(dx, dy) > radius * 2 * 0.3) { st.trail.unshift({ x: st.x, y: st.y, t: now }); st.lastX = st.x; st.lastY = st.y; }
-                        list.push([st.x, st.y, 1, -1]);
+                        list.push([st.x, st.y, 1]);
                     }
-                    st.trail = st.trail.filter(p => now - p.t < keepMs()).slice(0, FIELD_N - 1);
-                    for (const p of st.trail) list.push([p.x, p.y, strength(p.t, now), (now - p.t) / 1000]);
+                    st.trail = st.trail.filter(p => now - p.t < fadeMs()).slice(0, FIELD_N - 1);
+                    for (const p of st.trail) list.push([p.x, p.y, strength(p.t, now)]);
                 }
                 list = list.slice(0, FIELD_N);
                 const presence = list.reduce((m, p) => Math.max(m, p[2]), 0);
-                const active = list.length > 0 && (presence > 0.003 || (push > 0 && list.some(p => p[3] >= 0)));
+                // swaying needs a redraw every frame; without sway the splats are only redrawn while the field is alive
+                const active = sway > 0 || presence > 0.003;
                 if (!active && st.hot <= 0) return;
                 if (!st.installed) { comp.setWorkBufferModifier(fieldShader()); st.installed = true; }
-                // while the field is alive the splats are re-drawn every frame; a few more frames after it dies to reset them
                 if (active) { st.hot = 3; comp.workBufferUpdate = 2; } else if (--st.hot <= 0) { comp.workBufferUpdate = st.base; }
                 for (let i = 0; i < FIELD_N; i++) {
                     const p = list[i];
-                    if (p) put(ids[i], p[0], p[1], p[2], p[3]); else put(ids[i], 0, 0, 0, -1);
+                    if (p) put(ids[i], p[0], p[1], p[2], 0); else put(ids[i], 0, 0, 0, 0);
                 }
                 vp.mul2(cam.camera.projectionMatrix, cam.camera.viewMatrix);
                 idVP.setValue(vp.data);
-                const right = cam.entity.right, up = cam.entity.up, pm = cam.camera.projectionMatrix.data;
                 put(idP, radius * 2, 1 + (shrink - 1) * presence, soft, innerWidth / innerHeight);
-                // push is scaled down a little because neighbouring trail points overlap
-                put(idQ, lens, push * 0.4, Math.max(settle, 0.05), 11);
-                put(idR, right.x, right.y, right.z, pm[0]);
-                put(idU, up.x, up.y, up.z, pm[5]);
+                put(idQ, sway * dist, speed * Math.PI * 2, Math.PI * 2 / (Math.max(size, 0.05) * dist), (now - t0) / 1000);
                 app.renderNextFrame = true;
             });
             return { set: (f) => { st.f = f.slice(); }, st };
@@ -1103,9 +1047,9 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 ['field outside size', 'co', 0.3, 1, 0.01, start.field[1]],
                 ['field fade (seconds)', 'cf', 0.2, 5, 0.1, start.field[2]],
                 ['field edge softness', 'ce', 0, 1, 0.01, start.field[3]],
-                ['field lens bulge', 'cl', 0, 0.8, 0.01, start.field[4]],
-                ['field push', 'cp', 0, 0.6, 0.01, start.field[5]],
-                ['field settle (seconds)', 'cs', 0.1, 2, 0.05, start.field[6]]
+                ['field sway distance', 'cl', 0, 0.06, 0.001, start.field[4]],
+                ['field sway speed (cycles/s)', 'cp', 0.05, 2, 0.05, start.field[5]],
+                ['field sway wave size', 'cs', 0.1, 2, 0.05, start.field[6]]
             ];
             const val = {};
             const apply = () => {
@@ -1544,15 +1488,16 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                     if (startDof[2] > 0) { if (viewer.state.loaded) goDof(); else viewer.events.on('loaded:changed', (v) => { if (v) goDof(); }); }
                 }
                 {
-                    // Cursor field: "field: radius outside-size fade softness lens push settle"
+                    // Cursor field: "field: radius outside-size fade softness sway-distance sway-speed sway-wave-size"
                     const fieldN = nums(cfg.field);
                     const fieldSet = fieldN.length >= 4 && fieldN.every(Number.isFinite);
-                    const startField = fieldSet ? [...fieldN, 0, 0, 0.5].slice(0, 7).map((v, i) => i < fieldN.length ? v : [0, 0, 0, 0, 0, 0, 0.5][i]) : [0.18, 0.8, 1.5, 0.5, 0.25, 0.12, 0.5];
+                    const fieldDefault = [0.18, 0.8, 1.5, 0.5, 0.012, 0.4, 0.5];
+                    const startField = fieldSet ? fieldDefault.map((d, i) => i < 4 || i < fieldN.length ? (fieldN[i] ?? d) : (i === 6 ? d : 0)) : fieldDefault;
                     window.__fieldStart = startField;
                     if ((fieldSet || fxTool) && !matchMedia('(pointer: coarse)').matches) {
                         const goField = async () => {
                             for (let i = 0; i < 300 && !window.__cameraFrame; i++) await new Promise(r => setTimeout(r, 100));
-                            window.__field = startCursorField(viewer, startField);
+                            window.__field = startCursorField(viewer, startField, camDist);
                         };
                         if (viewer.state.loaded) goField(); else viewer.events.on('loaded:changed', (v) => { if (v) goField(); });
                     }
