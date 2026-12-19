@@ -1,14 +1,12 @@
 tab: Project One
 act: Act Name
 title: Project One
-media1:
-media2:
-media3:
-media4:
+media1: https://vimeo.com/1256676320
+media2: https://vimeo.com/1256676319
+media3: https://vimeo.com/1256676318
 email:
-label1:
-label2:
-label3:
-label4:
+label1: Zithro
+label2: Mahakaal
+label3: Eclipse
 ---
 Short writeup about this project goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin.
