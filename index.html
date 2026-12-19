@@ -874,10 +874,9 @@
             document.body.appendChild(bar);
         }
 
-        // ---------- Cursor field + halftone ----------
+        // ---------- Cursor field + edge pulse ----------
         // An invisible circle follows the mouse. Splats inside it keep their full size and their own colour; the splats
-        // outside it shrink a little and get a faint halftone: a lattice of dots in 3D space, so the pattern belongs to
-        // the flowers and moves with them. The circle leaves a trail of recent mouse positions that fade out, so it
+        // outside it shrink a little, and the splats on its edge swell and relax in a slow pulse. The circle leaves a trail of recent mouse positions that fade out, so it
         // dissolves slowly behind the cursor.
         // All of it is done by a small shader the splat renderer runs on every splat (a "work buffer modifier").
         const FIELD_N = 16;
@@ -886,7 +885,7 @@
             const glsl = `
 uniform mat4 uFldVP;
 uniform vec4 uFldP;   // radius, outside size, softness, aspect
-uniform vec4 uFldQ;   // halftone amount, dot lattice spacing (world units), lattice angle (radians)
+uniform vec4 uFldQ;   // pulse amount, ring width (fraction of the radius), pulse phase (radians)
 ${idx.map(i => `uniform vec4 uFld${i};`).join('\n')}
 float fldOne(vec4 p, vec2 q) {
     float d = length(q - vec2(p.x * uFldP.w, p.y)) / uFldP.x;
@@ -901,24 +900,28 @@ float fldAmount(vec3 c) {
 ${idx.map(i => `    f = max(f, fldOne(uFld${i}, q));`).join('\n')}
     return f;
 }
+float fldRingOne(vec4 p, vec2 q) {
+    float d = length(q - vec2(p.x * uFldP.w, p.y)) / uFldP.x;
+    float c = 1.0 - max(uFldP.z, 0.02) * 0.5;
+    float w = max(uFldQ.y, 0.02);
+    float x = (d - c) / w;
+    return p.z * exp(-x * x);
+}
+float fldRing(vec3 c) {
+    if (uFldQ.x <= 0.0) return 0.0;
+    vec4 clip = uFldVP * vec4(c, 1.0);
+    if (clip.w <= 0.0) return 0.0;
+    vec2 q = vec2(clip.x / clip.w * uFldP.w, clip.y / clip.w);
+    float f = 0.0;
+${idx.map(i => `    f = max(f, fldRingOne(uFld${i}, q));`).join('\n')}
+    return f * uFldQ.x * (0.55 + 0.45 * sin(uFldQ.z));
+}
 void modifySplatCenter(inout vec3 center) {
 }
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
-    scale *= mix(uFldP.y, 1.0, fldAmount(originalCenter));
+    scale *= mix(uFldP.y, 1.0, fldAmount(originalCenter)) * (1.0 + fldRing(originalCenter));
 }
 void modifySplatColor(vec3 center, inout vec4 color) {
-    if (uFldQ.x <= 0.0) return;
-    float k = uFldQ.x * (1.0 - fldAmount(center));
-    if (k <= 0.0) return;
-    float ca = cos(uFldQ.z), sa = sin(uFldQ.z);
-    vec3 p = vec3(ca * center.x + sa * center.z, center.y, -sa * center.x + ca * center.z);
-    p = vec3(p.x, 0.819 * p.y - 0.574 * p.z, 0.574 * p.y + 0.819 * p.z);
-    vec3 g = fract(p / max(uFldQ.y, 0.0005)) - vec3(0.5);
-    float d = length(g);
-    float L = clamp(dot(color.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
-    float rad = 0.22 + 0.5 * sqrt(L);
-    float dotMask = 1.0 - smoothstep(rad - 0.1, rad + 0.1, d);
-    color.rgb *= mix(1.0 - k, 1.0, dotMask);
 }
 `;
             const wgsl = `
@@ -939,32 +942,35 @@ fn fldAmount(c: vec3f) -> f32 {
 ${idx.map(i => `    f = max(f, fldOne(uniform.uFld${i}, q));`).join('\n')}
     return f;
 }
+fn fldRingOne(p: vec4f, q: vec2f) -> f32 {
+    let d = length(q - vec2f(p.x * uniform.uFldP.w, p.y)) / uniform.uFldP.x;
+    let c = 1.0 - max(uniform.uFldP.z, 0.02) * 0.5;
+    let w = max(uniform.uFldQ.y, 0.02);
+    let x = (d - c) / w;
+    return p.z * exp(-x * x);
+}
+fn fldRing(c: vec3f) -> f32 {
+    if (uniform.uFldQ.x <= 0.0) { return 0.0; }
+    let clip = uniform.uFldVP * vec4f(c, 1.0);
+    if (clip.w <= 0.0) { return 0.0; }
+    let q = vec2f(clip.x / clip.w * uniform.uFldP.w, clip.y / clip.w);
+    var f = 0.0;
+${idx.map(i => `    f = max(f, fldRingOne(uniform.uFld${i}, q));`).join('\n')}
+    return f * uniform.uFldQ.x * (0.55 + 0.45 * sin(uniform.uFldQ.z));
+}
 fn modifySplatCenter(center: ptr<function, vec3f>) {
 }
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
-    *scale = *scale * mix(uniform.uFldP.y, 1.0, fldAmount(originalCenter));
+    *scale = *scale * mix(uniform.uFldP.y, 1.0, fldAmount(originalCenter)) * (1.0 + fldRing(originalCenter));
 }
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
-    if (uniform.uFldQ.x <= 0.0) { return; }
-    let k = uniform.uFldQ.x * (1.0 - fldAmount(center));
-    if (k <= 0.0) { return; }
-    let ca = cos(uniform.uFldQ.z);
-    let sa = sin(uniform.uFldQ.z);
-    var p = vec3f(ca * center.x + sa * center.z, center.y, -sa * center.x + ca * center.z);
-    p = vec3f(p.x, 0.819 * p.y - 0.574 * p.z, 0.574 * p.y + 0.819 * p.z);
-    let g = fract(p / max(uniform.uFldQ.y, 0.0005)) - vec3f(0.5);
-    let d = length(g);
-    let L = clamp(dot((*color).rgb, vec3f(0.299, 0.587, 0.114)), 0.0, 1.0);
-    let rad = 0.22 + 0.5 * sqrt(L);
-    let dotMask = 1.0 - smoothstep(rad - 0.1, rad + 0.1, d);
-    *color = vec4f((*color).rgb * mix(1.0 - k, 1.0, dotMask), (*color).a);
 }
 `;
             return { glsl, wgsl };
         }
 
         // f = [radius (fraction of screen height), outside size (1 = no change), fade (seconds), edge softness (0 to 1)]
-        // h = [halftone amount (0 to 1), dot spacing (fraction of the camera distance), lattice angle (degrees)]
+        // h = [pulse amount (0 = off, 0.15 is subtle), ring width (fraction of the radius), pulse period (seconds)]
         function startCursorField(viewer, f0, h0, dist) {
             const app = viewer.app, scope = app.graphicsDevice.scope;
             const comp = app.root.findComponents('gsplat')[0];
@@ -1015,7 +1021,7 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 vp.mul2(cam.camera.projectionMatrix, cam.camera.viewMatrix);
                 idVP.setValue(vp.data);
                 put(idP, radius * 2, 1 + (shrink - 1) * presence, soft, innerWidth / innerHeight);
-                put(idQ, st.h[0], Math.max(st.h[1], 0.001) * dist, st.h[2] * Math.PI / 180, 0);
+                put(idQ, st.h[0], st.h[1], now / 1000 * 2 * Math.PI / Math.max(st.h[2], 0.2), 0);
                 app.renderNextFrame = true;
             });
             return { set: (f, h) => { st.f = f.slice(); if (h) st.h = h.slice(); st.dirty = true; }, st };
@@ -1056,9 +1062,9 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 ['field outside size', 'co', 0.3, 1, 0.01, start.field[1]],
                 ['field fade (seconds)', 'cf', 0.2, 5, 0.1, start.field[2]],
                 ['field edge softness', 'ce', 0, 1, 0.01, start.field[3]],
-                ['halftone amount', 'ha', 0, 0.6, 0.01, start.halftone[0]],
-                ['halftone dot spacing', 'hs', 0.004, 0.08, 0.001, start.halftone[1]],
-                ['halftone angle (deg)', 'hg', 0, 90, 1, start.halftone[2]]
+                ['edge pulse amount', 'ha', 0, 0.6, 0.01, start.pulse[0]],
+                ['edge pulse width', 'hs', 0.05, 0.6, 0.01, start.pulse[1]],
+                ['edge pulse period (s)', 'hg', 0.4, 6, 0.1, start.pulse[2]]
             ];
             const val = {};
             const apply = () => {
@@ -1097,7 +1103,7 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 hide.textContent = hidden ? 'Show windows' : 'Hide windows';
             };
             copy.onclick = async () => {
-                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfield: ' + [val.cr, val.co, val.cf, val.ce].join(' ') + '\nhalftone: ' + [val.ha, val.hs, val.hg].join(' ');
+                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\nfield: ' + [val.cr, val.co, val.cf, val.ce].join(' ') + '\npulse: ' + [val.ha, val.hs, val.hg].join(' ');
                 console.log(text);
                 try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
                 catch (err) { copy.textContent = 'See console (F12)'; }
@@ -1426,10 +1432,10 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                 const dofSet = dofN.length >= 3 && dofN.slice(0, 3).every(Number.isFinite);
                 const startDof = dofSet ? [dofN[0], dofN[1], dofN[2], dofN[3] ? 1 : 0] : [1.05, 0.35, 0, 1];
                 const camDist = hasCamera ? Math.hypot(camPos[0] - camTarget[0], camPos[1] - camTarget[1], camPos[2] - camTarget[2]) : 3;
-                // Halftone: "halftone: amount dot-spacing angle" (spacing is a fraction of the camera distance)
-                const htN = nums(cfg.halftone);
+                // Edge pulse: "pulse: amount width period"
+                const htN = nums(cfg.pulse);
                 const htSet = htN.length === 3 && htN.every(Number.isFinite);
-                const startHt = htSet ? htN : [0.18, 0.02, 30];
+                const startHt = htSet ? htN : [0.15, 0.2, 2.5];
                 if (fxTool || dofTool || startVig[0] > 0 || startFri > 0 || startDof[2] > 0) {
                     // the tool needs the effects switched on from the start, so give them a tiny value to begin with
                     const on = (n) => Math.max(n, 0.0001);
@@ -1515,7 +1521,7 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
                     }
                 }
                 if (fxTool || dofTool) {
-                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, field: window.__fieldStart, halftone: startHt });
+                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, field: window.__fieldStart, pulse: startHt });
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
             } catch (e) { console.warn('Background splat not loaded:', e.message); }

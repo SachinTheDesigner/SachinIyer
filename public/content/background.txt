@@ -5,7 +5,7 @@
 # vignette: four numbers: intensity (0 to 1), inner (0 to 3), outer (0 to 3), curvature (0.01 to 10)
 # fringing: intensity (0 to 100), a colour split towards the edges, like a lens
 # field: four numbers: radius (fraction of the screen height, 0 = off), outside size (1 = no change, 0.8 = splats outside shrink to 80%), fade (seconds the field takes to dissolve), edge softness (0 hard to 1 soft). An invisible circle follows the mouse; splats inside it stay full size. Desktop only
-# halftone: three numbers: amount (0 to 1, 0.18 is faint), dot spacing (as a fraction of the camera distance, 0.02 is fine), lattice angle (degrees). A lattice of dots in 3D space, applied to the splats outside the field, so the pattern sticks to the flowers. Leave the line out for none
+# pulse: three numbers: amount (0 = off, 0.15 is subtle), ring width (fraction of the field radius), period (seconds). The splats on the edge of the field swell and relax in a slow pulse. Leave the line out for none
 # dof: four numbers: focus, sharp range, blur size, blur near (0 or 1). Focus and range are multiples of the camera's distance to its target (1 = the target). Blur size 0 = off
 # To try values live: open your site with ?fx-tool on the end of the address, move the sliders,
 # click Copy values, and paste the two lines below.
@@ -43,4 +43,4 @@ fringing: 19
 portrait-distance: 1.0
 dof: 1.05 0.35 0 1
 field: 0.18 0.8 1.5 0.5
-halftone: 0.18 0.02 30
+pulse: 0.15 0.2 2.5
