@@ -321,7 +321,7 @@
         /* Spacing measured from the reference screenshot (column = 677px wide there, so 1cqw = 6.77px). */
         .v-head {
             display: grid;
-            grid-template-columns: 41.3% 1fr;
+            grid-template-columns: 1fr;
             align-items: start;
             margin-bottom: 4.7cqw;
         }
@@ -334,12 +334,11 @@
             color: #111;
         }
         .v-title[hidden] { display: none; }
-        .v-side { grid-column: 2; }
+        .v-side { grid-column: 1; }
         .v-tools {
             display: flex;
             justify-content: space-between;
             margin-top: 0.95cqw;
-            padding-left: 0.5cqw;
             font-size: 2cqw;
             line-height: 1;
             font-style: italic;
@@ -357,9 +356,9 @@
             white-space: pre-line;
         }
         .v-links {
-            display: grid;
-            grid-template-columns: 41.3% 1fr auto;
-            align-items: end;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
             min-height: 6.2cqw;
             padding: 0 0 0.34cqw;
         }
@@ -378,7 +377,6 @@
             white-space: nowrap;
             transition: color 0.15s;
         }
-        .v-link:nth-child(3) { justify-self: end; }
         .v-link:hover { color: #fff; }
         .v-link.active { color: #fff; text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 1px; }
         .v-player {
@@ -460,7 +458,7 @@
             .v-side { grid-column: 1; }
             .v-title { font-size: 28px; }
             .v-write { font-size: 15px; line-height: 1.4; margin-top: 10px; }
-            .v-links { grid-template-columns: repeat(3, auto); justify-content: space-between; min-height: 40px; padding: 0 0 6px; }
+            .v-links { min-height: 40px; padding: 0 0 6px; }
             .v-link { font-size: 14px; }
             .v-write { margin-top: 10px; max-width: none; }
             .v-tools { font-size: 13px; margin-top: 12px; padding-left: 0; }
