@@ -333,6 +333,8 @@
             letter-spacing: -0.02em;
             color: #111;
         }
+        .v-title[hidden] { display: none; }
+        .v-side { grid-column: 2; }
         .v-tools {
             display: flex;
             justify-content: space-between;
@@ -356,7 +358,7 @@
         }
         .v-links {
             display: grid;
-            grid-template-columns: 41.3% 41.3% 1fr;
+            grid-template-columns: 41.3% 1fr auto;
             align-items: end;
             min-height: 6.2cqw;
             padding: 0 0 0.34cqw;
@@ -376,6 +378,7 @@
             white-space: nowrap;
             transition: color 0.15s;
         }
+        .v-link:nth-child(3) { justify-self: end; }
         .v-link:hover { color: #fff; }
         .v-link.active { color: #fff; text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 1px; }
         .v-player {
@@ -454,6 +457,7 @@
             .v-scroll { padding: 20px 0 28px; }
             .v-col { width: calc(100% - 32px); }
             .v-head { grid-template-columns: 1fr; margin-bottom: 20px; }
+            .v-side { grid-column: 1; }
             .v-title { font-size: 28px; }
             .v-write { font-size: 15px; line-height: 1.4; margin-top: 10px; }
             .v-links { grid-template-columns: repeat(3, auto); justify-content: space-between; min-height: 40px; padding: 0 0 6px; }
@@ -583,7 +587,7 @@
         <div class="v-scroll" id="v-scroll">
             <div class="v-col">
                 <div class="v-head">
-                    <h2 id="v-title" class="v-title">Project</h2>
+                    <h2 id="v-title" class="v-title" hidden>Project</h2>
                     <div class="v-side">
                         <div id="v-tools" class="v-tools"></div>
                         <p id="v-write" class="v-write"></p>
