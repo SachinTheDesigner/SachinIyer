@@ -1,6 +1,6 @@
-tab: Project One
-act: Act Name
-title: Project One
+tab: Midhaven
+act: Midhaven
+title: Midhaven
 media1: https://vimeo.com/1256676320
 media2: https://vimeo.com/1256676319
 media3: https://vimeo.com/1256676318
@@ -9,4 +9,6 @@ label1: Zithro
 label2: Mahakaal
 label3: Eclipse
 ---
-Short writeup about this project goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin.
+An audio visual set crafted for the mumbai based Sludge metal band Midhaven. Their music is heavily influenced by Indian mythos with a tantric lens with elements of rebirth, loss and anger driving the sounds of the band.
+
+Beginning with their performance at the Kula Art Gathering 2025, the collaboration has continued with shows being performed with the band across cities and even a performance at the Nepal Inked festival that took place in Pokhara in 2025.
