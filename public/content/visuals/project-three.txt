@@ -5,5 +5,10 @@ media1:
 media2:
 media3:
 media4:
+email:
+label1:
+label2:
+label3:
+label4:
 ---
 Short writeup about this project goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut ultrices nisi non auctor condimentum. Pellentesque dignissim cursus lectus sit amet sollicitudin.

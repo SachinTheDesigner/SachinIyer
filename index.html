@@ -304,46 +304,72 @@
         .v-address svg { width: 1.5cqw; height: 1.5cqw; min-width: 12px; min-height: 12px; color: #8d8d8d; flex-shrink: 0; }
         .v-address span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+        /* Light page body, like a plain editorial web page: name on the left, writeup on the right, then a strip of media. */
         .v-scroll {
             flex: 1;
             overflow-y: auto;
             overflow-x: hidden;
-            padding: 4.5cqw 0 6cqw;
+            padding: 3cqw 0 5cqw;
+            background: #f8f8f8;
+            color: #111;
         }
         .v-col {
             container-type: inline-size;
             width: 74.5cqw;
             margin: 0 auto;
         }
+        .v-head {
+            display: grid;
+            grid-template-columns: 41% 1fr;
+            align-items: start;
+            margin-bottom: 4.2cqw;
+        }
         .v-title {
-            margin: 0 0 2.2cqw;
-            font-size: 8.09cqw;
-            line-height: 1;
-            font-weight: 600;
+            margin: 0;
+            font-size: 4.1cqw;
+            line-height: 1.1;
+            font-weight: 500;
             letter-spacing: -0.02em;
-            text-transform: uppercase;
-            white-space: nowrap;
-            color: #fff;
+            color: #111;
         }
         .v-write {
-            margin: 0 0 4.35cqw;
-            max-width: 43.5cqw;
-            font-size: 1.71cqw;
-            line-height: 1.31;
-            color: #dcdcdc;
+            margin: 1.6cqw 0 0;
+            font-size: 2.15cqw;
+            line-height: 1.22;
+            letter-spacing: -0.01em;
+            color: #1a1a1a;
             white-space: pre-line;
         }
-        .v-media {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            column-gap: 2.64cqw;
-            row-gap: 1.48cqw;
+        .v-strip-wrap { position: relative; }
+        .v-strip {
+            display: flex;
+            align-items: flex-start;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x proximity;
+            scrollbar-width: none;
+        }
+        .v-strip::-webkit-scrollbar { display: none; }
+        .v-cell { flex: 0 0 auto; scroll-snap-align: start; margin-right: 0.15cqw; }
+        .v-label {
+            height: 4.4cqw;
+            padding: 0 0.9cqw;
+            display: flex;
+            align-items: center;
+            font-size: 1.9cqw;
+            font-style: italic;
+            letter-spacing: 0.01em;
+            color: #111;
+            background: #fff;
+            white-space: nowrap;
         }
         .v-item {
-            aspect-ratio: 626 / 393;
-            background: #fff;
+            height: 44cqw;
+            aspect-ratio: 4 / 3;
+            background: #e6e6e6;
             overflow: hidden;
         }
+        .v-item.wide { aspect-ratio: 16 / 9; }
         .v-item img, .v-item video, .v-item iframe {
             display: block;
             width: 100%;
@@ -351,6 +377,18 @@
             object-fit: cover;
             border: 0;
         }
+        .v-foot {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 0.9cqw 0.7cqw;
+            font-size: 1.35cqw;
+            color: #fff;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+        }
+        .v-foot span:empty { visibility: hidden; }
 
 
         /* ================= MOBILE ================= */
@@ -410,9 +448,12 @@
             .v-address svg { width: 14px; height: 14px; }
             .v-scroll { padding: 20px 0 28px; }
             .v-col { width: calc(100% - 32px); }
-            .v-title { font-size: 12cqw; margin-bottom: 12px; }
-            .v-write { max-width: none; font-size: 14.5px; line-height: 1.5; margin-bottom: 20px; }
-            .v-media { grid-template-columns: 1fr; row-gap: 12px; }
+            .v-head { grid-template-columns: 1fr; margin-bottom: 20px; }
+            .v-title { font-size: 28px; }
+            .v-write { font-size: 15px; line-height: 1.4; margin-top: 10px; }
+            .v-label { height: 30px; font-size: 13px; padding: 0 8px; }
+            .v-item { height: 62vw; }
+            .v-foot { font-size: 11px; padding: 0 8px 6px; }
         }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -516,9 +557,14 @@
 
         <div class="v-scroll" id="v-scroll">
             <div class="v-col">
-                <h2 id="v-title" class="v-title">Project</h2>
-                <p id="v-write" class="v-write"></p>
-                <div id="v-media" class="v-media"></div>
+                <div class="v-head">
+                    <h2 id="v-title" class="v-title">Project</h2>
+                    <p id="v-write" class="v-write"></p>
+                </div>
+                <div class="v-strip-wrap">
+                    <div id="v-media" class="v-strip"></div>
+                    <div class="v-foot"><span id="v-email"></span><span id="v-hint">(Scroll)</span></div>
+                </div>
             </div>
         </div>
     </div>
@@ -605,7 +651,6 @@
         }
         function fitTitle() {
             fitEl(document.getElementById('detail-title'));
-            fitEl(document.getElementById('v-title'));
         }
 
         // --- WINDOW MANAGEMENT ---
@@ -741,10 +786,26 @@
 
             const grid = document.getElementById('v-media');
             grid.innerHTML = '';
-            (v.media.length ? v.media : blankMedia).forEach(src => grid.appendChild(mediaElement(src)));
+            (v.media.length ? v.media : blankMedia).forEach((src, i) => {
+                const cell = document.createElement('div');
+                cell.className = 'v-cell';
+                const lab = document.createElement('div');
+                lab.className = 'v-label';
+                const isImg = src && !/youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm|mov)(\?.*)?$/i.test(src);
+                lab.textContent = (v.labels && v.labels[i]) || ((isImg ? 'Image ' : 'Video ') + (i + 1));
+                const item = mediaElement(src);
+                if (!isImg) item.classList.add('wide');
+                cell.appendChild(lab);
+                cell.appendChild(item);
+                grid.appendChild(cell);
+            });
+            grid.scrollLeft = 0;
+            document.getElementById('v-email').textContent = v.email || '';
+            const hint = document.getElementById('v-hint');
+            hint.style.visibility = 'hidden';
+            requestAnimationFrame(() => { hint.style.visibility = grid.scrollWidth > grid.clientWidth + 4 ? 'visible' : 'hidden'; });
 
             document.getElementById('v-scroll').scrollTop = 0;
-            fitEl(document.getElementById('v-title'));
         }
 
         function stepVisuals(dir) {
@@ -816,7 +877,10 @@
                         .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)))
                         .map(k => meta[k]);
                     const name = meta.title || meta.tab || f.replace(/\.txt$/, '');
-                    return { tab: meta.tab || name, act: meta.act || '', title: name, desc: body, media };
+                    const labels = Object.keys(meta)
+                        .filter(k => /^label\d+$/.test(k))
+                        .reduce((o, k) => { o[parseInt(k.slice(5)) - 1] = meta[k]; return o; }, []);
+                    return { tab: meta.tab || name, act: meta.act || '', title: name, desc: body, media, labels, email: meta.email || '' };
                 }));
                 if (loaded.length) {
                     visuals = loaded;
