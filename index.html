@@ -318,29 +318,31 @@
             width: 74.5cqw;
             margin: 0 auto;
         }
+        /* Spacing measured from the reference screenshot (column = 677px wide there, so 1cqw = 6.77px). */
         .v-head {
             display: grid;
-            grid-template-columns: 41% 1fr;
+            grid-template-columns: 41.3% 1fr;
             align-items: start;
-            margin-bottom: 4.2cqw;
+            margin-bottom: 4.7cqw;
         }
         .v-title {
             margin: 0;
-            font-size: 4.1cqw;
+            font-size: 4.14cqw;
             line-height: 1.1;
             font-weight: 500;
             letter-spacing: -0.02em;
             color: #111;
         }
         .v-write {
-            margin: 1.6cqw 0 0;
-            font-size: 2.15cqw;
-            line-height: 1.22;
-            letter-spacing: -0.01em;
+            margin: 8.5cqw 0 0;
+            max-width: 58.5cqw;
+            font-size: 2.25cqw;
+            line-height: 1.163;
+            letter-spacing: 0;
             color: #1a1a1a;
             white-space: pre-line;
         }
-        .v-strip-wrap { position: relative; }
+        .v-strip-wrap { position: relative; margin: 0 -0.3cqw; }
         .v-strip {
             display: flex;
             align-items: flex-start;
@@ -348,15 +350,18 @@
             overflow-y: hidden;
             scroll-snap-type: x proximity;
             scrollbar-width: none;
+            background: #fff;
         }
         .v-strip::-webkit-scrollbar { display: none; }
-        .v-cell { flex: 0 0 auto; scroll-snap-align: start; margin-right: 0.15cqw; }
+        .v-cell { flex: 0 0 auto; scroll-snap-align: start; }
+        .v-cell:first-child { padding-left: 0.3cqw; }
         .v-label {
-            height: 4.4cqw;
-            padding: 0 0.9cqw;
+            height: 6.2cqw;
+            padding: 0 1.1cqw 0.34cqw 1.1cqw;
             display: flex;
-            align-items: center;
-            font-size: 1.9cqw;
+            align-items: flex-end;
+            font-size: 2cqw;
+            line-height: 1;
             font-style: italic;
             letter-spacing: 0.01em;
             color: #111;
@@ -364,19 +369,21 @@
             white-space: nowrap;
         }
         .v-item {
-            height: 44cqw;
-            aspect-ratio: 4 / 3;
+            height: 44.6cqw;
+            aspect-ratio: 272 / 302;
+            margin-top: 0.15cqw;
             background: #e6e6e6;
             overflow: hidden;
         }
-        .v-item.wide { aspect-ratio: 16 / 9; }
+        .v-item:has(img) { aspect-ratio: auto; }
         .v-item img, .v-item video, .v-item iframe {
             display: block;
-            width: 100%;
             height: 100%;
+            width: 100%;
             object-fit: cover;
             border: 0;
         }
+        .v-item img { width: auto; max-width: none; }
         .v-foot {
             position: absolute;
             left: 0; right: 0; bottom: 0;
@@ -453,6 +460,7 @@
             .v-write { font-size: 15px; line-height: 1.4; margin-top: 10px; }
             .v-label { height: 30px; font-size: 13px; padding: 0 8px; }
             .v-item { height: 62vw; }
+            .v-write { margin-top: 10px; max-width: none; }
             .v-foot { font-size: 11px; padding: 0 8px 6px; }
         }
 
@@ -794,7 +802,6 @@
                 const isImg = src && !/youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm|mov)(\?.*)?$/i.test(src);
                 lab.textContent = (v.labels && v.labels[i]) || ((isImg ? 'Image ' : 'Video ') + (i + 1));
                 const item = mediaElement(src);
-                if (!isImg) item.classList.add('wide');
                 cell.appendChild(lab);
                 cell.appendChild(item);
                 grid.appendChild(cell);
