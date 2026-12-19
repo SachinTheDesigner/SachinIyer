@@ -874,25 +874,48 @@
             document.body.appendChild(bar);
         }
 
+        // Switches the depth of field on. The splat has to write its depth for the blur to know how far things are.
+        function applyDof(viewer, d, dist) {
+            const cf = window.__cameraFrame;
+            if (!cf || !cf.dof) return;
+            const phone = matchMedia('(pointer: coarse)').matches;
+            viewer.app.scene.gsplat.sceneDepthWrite = d.blur > 0;
+            Object.assign(cf.dof, {
+                enabled: d.blur > 0,
+                focusDistance: d.focus * dist,
+                focusRange: Math.max(d.range, 0.01) * dist,
+                blurRadius: d.blur,
+                nearBlur: !!d.near,
+                blurRings: phone ? 3 : 4,
+                blurRingPoints: phone ? 3 : 5
+            });
+            cf.update(); viewer.app.renderNextFrame = true;
+        }
+
         // Setup helper, only shown when the address ends in ?fx-tool
         // Move the sliders to see the vignette and fringing live, then click "Copy values" and paste into background.txt
         function addFxTool(viewer, start) {
             const cf = window.__cameraFrame;
             if (!cf) { console.warn('fx-tool: post effects not ready'); return; }
             const panel = document.createElement('div');
-            panel.style.cssText = 'position:fixed;top:12px;right:12px;z-index:99999;width:250px;padding:12px;border-radius:12px;background:rgba(20,20,20,.92);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 12px Inter,sans-serif;';
+            panel.style.cssText = 'position:fixed;top:12px;right:12px;z-index:99999;width:250px;max-height:calc(100vh - 24px);overflow:auto;padding:12px;border-radius:12px;background:rgba(20,20,20,.92);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 12px Inter,sans-serif;';
             const rows = [
                 ['vignette intensity', 'vi', 0, 1, 0.01, start.vignette[0]],
                 ['vignette inner', 'vin', 0, 3, 0.01, start.vignette[1]],
                 ['vignette outer', 'vo', 0, 3, 0.01, start.vignette[2]],
                 ['vignette curvature', 'vc', 0.01, 10, 0.01, start.vignette[3]],
-                ['fringing intensity', 'fi', 0, 100, 1, start.fringing]
+                ['fringing intensity', 'fi', 0, 100, 1, start.fringing],
+                ['dof focus (x distance)', 'df', 0.3, 2, 0.01, start.dof[0]],
+                ['dof sharp range', 'dr', 0.02, 1.5, 0.01, start.dof[1]],
+                ['dof blur size (0 = off)', 'db', 0, 20, 0.5, start.dof[2]],
+                ['dof blur near too (0/1)', 'dn', 0, 1, 1, start.dof[3]]
             ];
             const val = {};
             const apply = () => {
                 cf.vignette.intensity = val.vi; cf.vignette.inner = val.vin; cf.vignette.outer = val.vo; cf.vignette.curvature = val.vc;
                 cf.fringing.intensity = val.fi;
                 cf.update(); viewer.app.renderNextFrame = true;
+                applyDof(viewer, { focus: val.df, range: val.dr, blur: val.db, near: val.dn }, start.dist);
             };
             rows.forEach(([label, key, min, max, step, init]) => {
                 val[key] = init;
@@ -924,7 +947,7 @@
                 hide.textContent = hidden ? 'Show windows' : 'Hide windows';
             };
             copy.onclick = async () => {
-                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi;
+                const text = 'vignette: ' + [val.vi, val.vin, val.vo, val.vc].join(' ') + '\nfringing: ' + val.fi + '\ndof: ' + [val.df, val.dr, val.db, val.dn].join(' ');
                 console.log(text);
                 try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
                 catch (err) { copy.textContent = 'See console (F12)'; }
@@ -1246,7 +1269,14 @@
                 const vig = nums(cfg.vignette), fri = nums(cfg.fringing);
                 const startVig = vig.length === 4 && vig.every(Number.isFinite) ? vig : [0, 0.3, 0.75, 1];
                 const startFri = fri.length === 1 && Number.isFinite(fri[0]) ? fri[0] : 0;
-                if (fxTool || startVig[0] > 0 || startFri > 0) {
+                // Depth of field: "dof: focus range blur near". focus and range are multiples of the camera's distance
+                // to its target (1 = the target itself), blur is the blur size, near is 1 to blur things closer than the focus too.
+                const dofTool = /[?&](dof|fx)-tool\b/.test(location.search);
+                const dofN = nums(cfg.dof);
+                const dofSet = dofN.length >= 3 && dofN.slice(0, 3).every(Number.isFinite);
+                const startDof = dofSet ? [dofN[0], dofN[1], dofN[2], dofN[3] ? 1 : 0] : [1.05, 0.35, 0, 1];
+                const camDist = hasCamera ? Math.hypot(camPos[0] - camTarget[0], camPos[1] - camTarget[1], camPos[2] - camTarget[2]) : 3;
+                if (fxTool || dofTool || startVig[0] > 0 || startFri > 0 || startDof[2] > 0) {
                     // the tool needs the effects switched on from the start, so give them a tiny value to begin with
                     const on = (n) => Math.max(n, 0.0001);
                     settings = { ...settings, postEffectSettings: { ...settings.postEffectSettings,
@@ -1312,8 +1342,12 @@
                     };
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
-                if (fxTool) {
-                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri });
+                {
+                    const goDof = () => applyDof(viewer, { focus: startDof[0], range: startDof[1], blur: startDof[2], near: startDof[3] }, camDist);
+                    if (startDof[2] > 0) { if (viewer.state.loaded) goDof(); else viewer.events.on('loaded:changed', (v) => { if (v) goDof(); }); }
+                }
+                if (fxTool || dofTool) {
+                    const go = () => addFxTool(viewer, { vignette: startVig, fringing: startFri, dof: startDof, dist: camDist });
                     if (viewer.state.loaded) go(); else viewer.events.on('loaded:changed', (v) => { if (v) go(); });
                 }
             } catch (e) { console.warn('Background splat not loaded:', e.message); }
