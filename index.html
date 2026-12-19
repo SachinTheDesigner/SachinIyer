@@ -464,6 +464,26 @@
             .v-foot { font-size: 11px; padding: 0 8px 6px; }
         }
 
+        /* ================= GLASS WINDOWS ================= */
+        /* Every window is slightly see-through, and what is behind it is blurred (gaussian blur). */
+        #window-about, #window-3d, #window-visuals {
+            background: rgba(6, 6, 6, 0.55);
+            -webkit-backdrop-filter: blur(22px);
+            backdrop-filter: blur(22px);
+        }
+        #window-about .window-header, #window-3d .window-header { background: rgba(42, 42, 42, 0.55); }
+        #window-visuals .window-header { background: rgba(26, 26, 26, 0.55); }
+        #window-about .about-body { background: transparent !important; }
+        .v-toolbar { background: rgba(38, 38, 38, 0.5); }
+        .v-tab.active { background: rgba(255, 255, 255, 0.12); }
+        .v-address { background: rgba(0, 0, 0, 0.4); }
+
+        /* Visuals + body: white text on black */
+        .v-scroll { background: transparent; color: #fff; }
+        .v-title, .v-write, .v-label { color: #fff; }
+        .v-strip, .v-label { background: rgba(0, 0, 0, 0.55); }
+        .v-item { background: #141414; }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
