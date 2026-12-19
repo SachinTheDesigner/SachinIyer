@@ -911,22 +911,22 @@ uniform uFldVP: mat4x4f;
 uniform uFldP: vec4f;
 ${idx.map(i => `uniform uFld${i}: vec4f;`).join('\n')}
 fn fldOne(p: vec4f, ndc: vec2f) -> f32 {
-    let d = length(vec2f((ndc.x - p.x) * uniforms.uFldP.w, ndc.y - p.y)) / uniforms.uFldP.x;
-    let e = max(uniforms.uFldP.z, 0.02);
+    let d = length(vec2f((ndc.x - p.x) * uniform.uFldP.w, ndc.y - p.y)) / uniform.uFldP.x;
+    let e = max(uniform.uFldP.z, 0.02);
     return p.z * (1.0 - smoothstep(1.0 - e, 1.0, d));
 }
 fn fldAmount(c: vec3f) -> f32 {
-    let clip = uniforms.uFldVP * vec4f(c, 1.0);
+    let clip = uniform.uFldVP * vec4f(c, 1.0);
     if (clip.w <= 0.0) { return 0.0; }
     let ndc = clip.xy / clip.w;
     var f = 0.0;
-${idx.map(i => `    f = max(f, fldOne(uniforms.uFld${i}, ndc));`).join('\n')}
+${idx.map(i => `    f = max(f, fldOne(uniform.uFld${i}, ndc));`).join('\n')}
     return f;
 }
 fn modifySplatCenter(center: ptr<function, vec3f>) {
 }
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
-    *scale = *scale * mix(uniforms.uFldP.y, 1.0, fldAmount(modifiedCenter));
+    *scale = *scale * mix(uniform.uFldP.y, 1.0, fldAmount(modifiedCenter));
 }
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
 }
